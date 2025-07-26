@@ -18,7 +18,6 @@ let tabs = [];
 let current = null; 
 let whitelist = [];
 
-
 const tabsDiv = document.getElementById('tabs');
 const urlInput = document.getElementById('url');
 const btns = {
@@ -33,11 +32,9 @@ const btns = {
   kill:    document.getElementById('kill')
 };
 
-
 function initTabEvents() {
   onTabCreated?.(({ viewId, url }) => {
-    const existing = tabs.find(t => t.viewId === viewId);
-    if (!existing) {
+    if (!tabs.find(t => t.viewId === viewId)) {
       const tab = { viewId, url, title: getHostname(url) };
       tabs.push(tab);
       renderTabs();
@@ -63,15 +60,10 @@ function initTabEvents() {
   });
 }
 
-
 function getHostname(url) {
-  try {
-    return new URL(url).hostname.replace('www.', '');
-  } catch {
-    return 'New Tab';
-  }
+  try { return new URL(url).hostname.replace('www.', ''); }
+  catch { return 'New Tab'; }
 }
-
 
 function setupLinkInterception() {
   document.addEventListener('click', (e) => {
@@ -86,23 +78,18 @@ function setupLinkInterception() {
 
     try {
       const url = new URL(href, window.location.href).href;
-      if (shouldOpenInNewTab(url)) {
-        createNewTab(url);
-      } else {
-        
-        if (current) {
-          navigate({ viewId: current.viewId, action: 'url', url });
-          current.url = url;
-          current.title = getHostname(url);
-          renderTabs();
-        }
+      if (shouldOpenInNewTab(url)) createNewTab(url);
+      else if (current) {
+        navigate({ viewId: current.viewId, action: 'url', url });
+        current.url = url;
+        current.title = getHostname(url);
+        renderTabs();
       }
-    } catch (err) {
+    } catch {
       console.warn('Invalid URL:', href);
     }
   });
 
-  
   const originalWindowOpen = window.open;
   window.open = (url, target, features) => {
     if (url && shouldOpenInNewTab(url)) {
@@ -116,27 +103,19 @@ function setupLinkInterception() {
 function shouldOpenInNewTab(url) {
   try {
     if (!current || !current.url) return true;
-    const currentUrl = new URL(current.url);
-    const targetUrl = new URL(url);
-    return currentUrl.hostname !== targetUrl.hostname || 
-           currentUrl.protocol !== targetUrl.protocol;
-  } catch {
-    return true;
-  }
+    const cur = new URL(current.url);
+    const tgt = new URL(url);
+    return cur.hostname !== tgt.hostname || cur.protocol !== tgt.protocol;
+  } catch { return true; }
 }
 
 async function createNewTab(url) {
   try {
     const host = new URL(url).host.toLowerCase();
     const allowed = whitelist.some(entry =>
-      entry.startsWith('*.')
-        ? host.endsWith(entry.slice(1))
-        : host === entry || host.endsWith('.' + entry)
+      entry.startsWith('*.') ? host.endsWith(entry.slice(1)) : host === entry || host.endsWith('.' + entry)
     );
-    if (!allowed) {
-      alert('🔒 Not allowed');
-      return;
-    }
+    if (!allowed) { alert('🔒 Not allowed'); return; }
 
     const id = await createTab(url);
     const tab = { viewId: id, url, title: getHostname(url) };
@@ -147,7 +126,6 @@ async function createNewTab(url) {
   }
 }
 
-
 function doNav(action) {
   if (!current) return;
   navigate({ viewId: current.viewId, action });
@@ -155,7 +133,6 @@ function doNav(action) {
 
 async function onGo() {
   if (!current) return;
-
   let raw = urlInput.value.trim();
   if (!raw) return;
   if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
@@ -163,14 +140,9 @@ async function onGo() {
   try {
     const host = new URL(raw).host.toLowerCase();
     const allowed = whitelist.some(entry =>
-      entry.startsWith('*.')
-        ? host.endsWith(entry.slice(1))
-        : host === entry || host.endsWith('.' + entry)
+      entry.startsWith('*.') ? host.endsWith(entry.slice(1)) : host === entry || host.endsWith('.' + entry)
     );
-    if (!allowed) {
-      alert('🔒 Not allowed');
-      return;
-    }
+    if (!allowed) { alert('🔒 Not allowed'); return; }
   } catch {
     alert('🔒 Invalid URL');
     return;
@@ -190,8 +162,7 @@ async function addBlankTab() {
 }
 
 async function requestClose(tab) {
-  if (tabs.length <= 1) return; 
-
+  if (tabs.length <= 1) return;
   const ok = await closeTab(tab.viewId);
   if (ok) {
     tabs = tabs.filter(t => t.viewId !== tab.viewId);
@@ -212,7 +183,6 @@ async function selectTab(tab) {
 
 function renderTabs() {
   tabsDiv.innerHTML = '';
-
   tabs.forEach(tab => {
     const tabEl = document.createElement('div');
     tabEl.className = 'tab' + (tab === current ? ' active' : '');
@@ -226,10 +196,7 @@ function renderTabs() {
     const closeEl = document.createElement('button');
     closeEl.className = 'tab-close';
     closeEl.innerHTML = '&times;';
-    closeEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      requestClose(tab);
-    });
+    closeEl.addEventListener('click', e => { e.stopPropagation(); requestClose(tab); });
     tabEl.appendChild(closeEl);
 
     tabEl.addEventListener('click', () => selectTab(tab));
@@ -238,21 +205,15 @@ function renderTabs() {
 }
 
 async function syncWhitelist() {
-  try {
-    whitelist = await updateWhitelist();
-    alert('✅ Whitelist synced');
-  } catch {
-    alert('❌ Sync failed');
-  }
+  try { whitelist = await updateWhitelist(); alert('✅ Whitelist synced'); }
+  catch { alert('❌ Sync failed'); }
 }
-
 
 (async function init() {
   whitelist = await getWhitelist();
   initTabEvents();
   setupLinkInterception();
 
-  
   btns.newTab.onclick  = addBlankTab;
   btns.back.onclick    = () => doNav('back');
   btns.forward.onclick = () => doNav('forward');
@@ -261,13 +222,18 @@ async function syncWhitelist() {
   btns.home.onclick    = () => doNav('home');
   btns.go.onclick      = onGo;
   btns.syncWL.onclick  = syncWhitelist;
-  btns.kill.onclick    = () => { if (confirm('Kill app?')) killApp(); };
+  btns.kill.onclick    = async () => {
+    if (!confirm('Kill app?')) return;
+    try {
+      const ok = await killApp();
+      if (!ok) console.error('killApp returned false');
+    } catch (err) {
+      console.error('killApp error:', err);
+    }
+  };
 
-  urlInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter') onGo();
-  });
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') onGo(); });
 
-  
   const homeURL = 'https://www.sparkxplorer.com';
   const homeId = await createTab(homeURL);
   tabs.push({ viewId: homeId, url: homeURL, title: getHostname(homeURL) });
