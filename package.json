@@ -1,0 +1,64 @@
+{
+  "name": "sparkxplorer",
+  "version": "1.0.0",
+  "description": "SparkXplorer — a kid-friendly locked-down browser",
+  "main": "main.js",
+  "author": "PYTHON",
+  "license": "MIT",
+  "scripts": {
+    "start":      "electron .",
+    "make-icon":  "node scripts/make-icon.js",
+    "dist":       "npm run make-icon && electron-builder",
+    "dist:win":   "npm run make-icon && electron-builder --win",
+    "dist:mac":   "npm run make-icon && electron-builder --mac"
+  },
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "electron-localshortcut": "^3.2.1",
+    "node-fetch": "^2.7.0",
+    "node-machine-id": "^1.1.12"
+  },
+  "devDependencies": {
+    "electron": "^37.2.2",
+    "electron-builder": "^26.0.12",
+    "icon-gen": "^5.0.0",
+    "png-to-ico": "^2.1.8",
+    "rcedit": "^4.0.1",
+    "sharp": "^0.34.3"
+  },
+  "build": {
+    "appId": "com.company.sparkxplorer",
+    "productName": "SparkXplorer",
+    "directories": {
+      "buildResources": "assets",
+      "output":         "dist"
+    },
+    "files": [
+      "**/*",
+      "scripts/*.sh",
+      "scripts/*.js"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis"
+      ],
+      "forceCodeSigning":     false,
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick":               false,
+      "perMachine":             true,
+      "allowElevation":         true,
+      "include":                "build/installer.nsh",
+      "createDesktopShortcut":  true,
+      "shortcutName":           "SparkXplorer"
+    },
+    "mac": {
+      "icon":   "assets/icon.icns",
+      "target": [
+        "dmg"
+      ]
+    }
+  }
+}

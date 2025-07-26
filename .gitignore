@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# build artifacts
+build/
+dist/
+
+# editor and OS metadata
+.vscode/
+.DS_Store
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+
