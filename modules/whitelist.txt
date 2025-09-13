@@ -1,0 +1,52 @@
+# SparkXplorer core
+*.sparkxplorer.com
+sparkxplorer.com
+spark-xplorer-frontend-u5ls.vercel.app
+
+# Microsoft docs
+docs.microsoft.com
+learn.microsoft.com
+
+# Dev resources
+developers.google.com
+github.com
+stackoverflow.com
+
+# Google Fonts & CSS
+fonts.googleapis.com
+fonts.gstatic.com
+google.com
+
+# reCAPTCHA & Captcha
+www.google.com
+www.recaptcha.net
+*.gstatic.com
+
+# Cloudflare Turnstile (captcha)
+challenges.cloudflare.com
+
+# Zoho SalesIQ widget
+salesiq.zohopublic.com
+js.zohocdn.com
+css.zohocdn.com
+
+# Cloudinary images
+res.cloudinary.com
+
+# Google Tag Manager & Analytics
+googletagmanager.com
+www.googletagmanager.com
+google-analytics.com
+www.google-analytics.com
+
+# Auth0 (if used)
+cdn.auth0.com
+
+# Your backend API
+api.sparkbridges.com
+
+# Educational sites
+*.tutor.com
+tutor.com
+*.ixl.com
+ixl.com
