@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SparkXplorer</title>
+  <style>
+    
+    #tabs {
+      display: flex;
+      background: #f0f0f0;
+      padding: 4px 4px 0 4px;
+      border-bottom: 1px solid #ccc;
+      overflow-x: auto;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      padding: 6px 12px;
+      margin-right: 4px;
+      background: #e0e0e0;
+      border-radius: 4px 4px 0 0;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      border-bottom: none;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: white;
+      border-bottom: 1px solid white;
+      margin-bottom: -1px;
+    }
+
+    .tab-title {
+      margin-right: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+    }
+
+    .tab-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0 0 0 6px;
+      font-size: 16px;
+      line-height: 1;
+      color: #666;
+    }
+
+    .tab-close:hover {
+      color: #000;
+    }
+  </style>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  
+  <header id="toolbar">
+    <button id="back" title="Back">◀</button>
+    <button id="forward" title="Forward">▶</button>
+    <button id="reload" title="Reload">⟳</button>
+    <button id="stop" title="Stop">✕</button>
+    <button id="home" title="Home">🏠</button>
+
+    <input id="url" type="text" placeholder="Enter site, e.g. tutor.com" autocomplete="off" />
+
+    <button id="go" title="Go">Go</button>
+    <button id="newTab" title="New Tab">＋</button>
+    <button id="syncWL" title="Sync Whitelist">🔄</button>
+    <button id="kill" title="Kill App">⛔</button>
+  </header>
+
+  
+  <nav id="tabs"></nav>
+
+ 
+  <main id="content"></main>
+
+  <script src="renderer.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+/* style.css */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap');
+
+:root {
+  --toolbar-h:    56px;
+  --tabs-h:       48px;    /* increased from 44px for full visibility */
+  --gap:          6px;
+  --blue-light:   #E1F5FE;
+  --blue-mid:     #81D4FA;
+  --blue-dark:    #29B6F6;
+  --yellow:       #FFCA28;
+  --yellow-dark:  #FFB300;
+  --gray-light:   #F5F7FA;
+  --gray-med:     #CFD8DC;
+  --text-dark:    #263238;
+  --shadow:       rgba(0,0,0,0.15);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: 'Poppins', sans-serif;
+  background: var(--gray-light);
+  overflow: hidden;
+}
+
+/* TOOLBAR */
+#toolbar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: var(--toolbar-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gap);
+  background: linear-gradient(90deg, var(--blue-light), var(--blue-mid));
+  box-shadow: 0 2px 6px var(--shadow);
+  z-index: 1000;
+}
+#toolbar button {
+  background: var(--yellow);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  margin: 0 var(--gap);
+  font-size: 18px;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px var(--shadow);
+}
+#toolbar button:hover {
+  background: var(--yellow-dark);
+  transform: translateY(-2px) scale(1.05);
+}
+#toolbar input {
+  flex: 1;
+  height: 36px;
+  padding: 0 14px;
+  margin: 0 var(--gap);
+  border: 2px solid var(--gray-med);
+  border-radius: 18px;
+  font-size: 15px;
+  color: var(--text-dark);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+#toolbar input:focus {
+  border-color: var(--blue-dark);
+}
+
+/* TABS */
+#tabs {
+  position: absolute;
+  top: var(--toolbar-h);
+  left: 0; right: 0;
+  height: var(--tabs-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gap);
+  background: var(--blue-mid);
+  overflow-x: auto;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px var(--shadow);
+  z-index: 900;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  background: var(--yellow);
+  border-radius: 22px;
+  height: calc(var(--tabs-h) * 0.75);  /* slightly shorter than bar */
+  padding: 0 12px;
+  margin-right: var(--gap);
+  font-weight: 500;
+  color: var(--text-dark);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.tab span {
+  pointer-events: none;
+}
+.tab.active {
+  background: var(--blue-dark);
+  color: #fff;
+  transform: scale(1.05);
+}
+.close-btn {
+  margin-left: 8px;
+  font-weight: bold;
+  transition: color 0.2s ease;
+}
+.close-btn:hover {
+  color: #E53935;
+}
+
+/* CONTENT */
+#content {
+  position: absolute;
+  top: calc(var(--toolbar-h) + var(--tabs-h));
+  left: 0; right: 0; bottom: 0;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* SCROLLBAR (tabs) */
+#tabs::-webkit-scrollbar {
+  height: 6px;
+}
+#tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+#tabs::-webkit-scrollbar-thumb {
+  background: var(--gray-med);
+  border-radius: 3px;
+}
+
+/* KEYBOARD + MOUSE FOCUS */
+button:focus, input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.4);
+}
+
