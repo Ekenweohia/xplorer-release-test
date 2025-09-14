@@ -2,14 +2,14 @@
 const { initializeModules } = require('./modules');
 initializeModules();
 
-const { app, BrowserWindow, session, ipcMain, globalShortcut, BrowserView, Menu } = require('electron');
+const { app, BrowserWindow, session, ipcMain, globalShortcut, Menu } = require('electron');
 const path = require('path');
 const configManager = require('./modules/configmanager');
-const deviceManager = require('./modules/devicemanager');
 const tabManager = require('./modules/tabmanager');
 const apiManager = require('./modules/apimanager');
 const securityManager = require('./modules/securitymanager');
 const schedulerManager = require('./modules/schedulermanager');
+const { scheduler } = require('./modules/scheduler');
 
 let win;
 
@@ -32,7 +32,7 @@ function createWindow() {
     }
   });
 
-  win.setMaxListeners(2);
+  win.setMaxListeners(20); // Increase max listeners to avoid warnings
   securityManager.setupWebRequestHandling(session);
   
   win.loadFile('index.html');
@@ -81,7 +81,7 @@ function setupApplicationMenu() {
   Menu.setApplicationMenu(menu);
 }
 
-require('./modules/ipcHandlers')(ipcMain);
+require('./modules/IPChandlers')(ipcMain);
 
 app.whenReady().then(() => {
   //console.log('App is ready, creating window');
@@ -90,6 +90,9 @@ app.whenReady().then(() => {
     //console.log('App activated');
     if (!BrowserWindow.getAllWindows().length) createWindow(); 
   });
+
+  // Example: Run every day at 08:30
+  scheduler.appStartup("03", "25");
 });
 
 app.on('window-all-closed', () => {

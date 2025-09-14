@@ -1,6 +1,6 @@
 const configManager = require('./configmanager');
 const deviceManager = require('./devicemanager');
-const apiManager = require('./apiManager');
+const apiManager = require('./apimanager');
 
 const CONFIG_POLL_INTERVAL = 2 * 60 * 1000; // 2 minutes
 let configPollIntervalId = null;
