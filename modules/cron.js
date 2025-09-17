@@ -1,7 +1,7 @@
 const schedule = require('node-schedule');
 const apiManager = require('./api');
 
-const DEFAULT_CRON = '*/2 * * * *'; // Every 2 minutes
+const DEFAULT_CRON = '* * * * * *'; // Every 2 minutes
 let configPollJob = null;
 
 /**
@@ -55,25 +55,27 @@ async function handleConfigPolling() {
   
   const user = await apiManager.getLoggedInUser();
   const roles = user?.data?.roles ?? [];
+  const scholarId = 45 // user?.data?.scholar?.id;
 
-  if (Array.isArray(roles)) { // TODO: Replace with actual role check roles.includes('scholar')
-    const scholarId = 45 // user?.data?.scholar?.id;
-    console.log('[ConfigPolling] Logged in user is a scholar with ID:', scholarId);
-    
-    if (scholarId) {
-      const scholarSettings = await apiManager.fetchDeviceConfig(scholarId);
-      console.log('[ConfigPolling] Scholar settings fetched:', scholarSettings);
-        // {
-        //   id: 1,
-        //   type: 'usage_period',
-        //   value: [Object],
-        //   parent_id: 2,
-        //   scholar_id: 45,
-        //   created_at: '2025-08-29T16:50:07.669Z',
-        //   updated_at: '2025-09-14T00:40:50.125Z'
-        // }
-      // TODO: Check usage period setting and pass to scheduler if applicable
-    }
+  if(!Array.isArray(roles)){ // TODO: Replace with actual role check roles.includes('scholar')
+    return false
+  }
+
+  if(!scholarId){
+    return false
+  }
+  const scholarSettings = await apiManager.fetchDeviceConfig(scholarId);
+
+  if(!scholarSettings || !scholarSettings.data.length){
+    return false
+  }
+  const usageSettings = scholarSettings.data.find(setting => setting.type == 'usage_period')
+  console.log('[ConfigPolling] Scholar settings fetched:', scholarSettings);
+  console.log(usageSettings);
+  // save the config in a
+  if(usageSettings.type === 'usage_period'){
+    const startUpTime = usageSettings.value.from
+    console.log(startUpTime);
   }
 }
 

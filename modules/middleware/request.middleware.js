@@ -1,4 +1,4 @@
-const { setApiToken, getApiToken, saveApiToken, saveLoggedInUser, getLoggedInUser} = require('../api');
+const { setApiToken, getApiToken, registerDevice, saveApiToken, saveLoggedInUser, getLoggedInUser} = require('../api');
 
 function setupRequestMonitoring(session) {
   session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {
@@ -20,6 +20,7 @@ function setupRequestMonitoring(session) {
            
            await saveLoggedInUser(LoggedInUser)
            const getLoggedInUser2 = await keytar.getPassword(KEYTAR_SERVICE, LoggedInUser);
+           await registerDevice()
            console.log('🔑 Captured API Token from header81', getLoggedInUser2);
           }
         }
