@@ -11,7 +11,8 @@ const {
   onTabClosed,
   onTabCreated,
   onTabActivated,
-  openExternal
+  openExternal,
+  onShowKillButton   // ✅ added from preload
 } = window.electronAPI;
 
 let tabs = [];      
@@ -31,6 +32,9 @@ const btns = {
   syncWL:  document.getElementById('syncWL'),
   kill:    document.getElementById('kill')
 };
+
+// ✅ Hide Kill button by default until event comes from main
+if (btns.kill) btns.kill.style.display = 'none';
 
 function initTabEvents() {
   onTabCreated?.(({ viewId, url }) => {
@@ -232,10 +236,22 @@ async function syncWhitelist() {
     }
   };
 
+  // ✅ Listen for main process signal to reveal Kill button
+  onShowKillButton?.(() => {
+    if (btns.kill) btns.kill.style.display = 'inline-block';
+  });
+
   urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') onGo(); });
 
   const homeURL = 'https://spark-xplorer-frontend-u5ls.vercel.app/';
   const homeId = await createTab(homeURL);
   tabs.push({ viewId: homeId, url: homeURL, title: getHostname(homeURL) });
   await selectTab(tabs[0]);
-})();
+})();  
+
+// 🚫 Disable Tab and Shift+Tab globally
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+  }
+});

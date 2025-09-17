@@ -3,7 +3,7 @@ const deviceManager = require('./devicemanager');
 const apiManager = require('./apimanager');
 const securityManager = require('./securitymanager');
 const tabManager = require('./tabmanager');
-const schedulerManager = require('./schedulermanager');
+
 
 // Initialize all modules
 function initializeModules() {
@@ -20,5 +20,4 @@ module.exports = {
   apiManager,
   securityManager,
   tabManager,
-  schedulerManager
 };

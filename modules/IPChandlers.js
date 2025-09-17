@@ -4,7 +4,7 @@ const deviceManager = require('./devicemanager');
 const apiManager = require('./apimanager');
 const securityManager = require('./securitymanager');
 const tabManager = require('./tabmanager');
-const schedulerManager = require('./schedulermanager');
+
 
 module.exports = function setupIpcHandlers(ipcMain) {
   // Device management handlers
@@ -12,9 +12,6 @@ module.exports = function setupIpcHandlers(ipcMain) {
     //console.log('IPC: register-device called');
     const result = await deviceManager.registerDevice();
     if (result.success) {
-      schedulerManager.startConfigPolling();
-      schedulerManager.scheduleStartup();
-      schedulerManager.setupOSLevelScheduler();
     }
     return result;
   });
@@ -70,9 +67,6 @@ module.exports = function setupIpcHandlers(ipcMain) {
           }
         }
       }
-      schedulerManager.setupAutoShutdown();
-      schedulerManager.scheduleStartup();
-      schedulerManager.setupOSLevelScheduler();
       return { success: true };
     } catch (error) {
       //console.error('Error in force-config-check:', error);

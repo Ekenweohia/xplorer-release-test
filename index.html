@@ -70,7 +70,8 @@
     <button id="go" title="Go">Go</button>
     <button id="newTab" title="New Tab">＋</button>
     <button id="syncWL" title="Sync Whitelist">🔄</button>
-    <button id="kill" title="Kill App">⛔</button>
+    <button id="kill" title="Kill App" style="display:none;">⛔</button>
+
   </header>
 
   
@@ -80,5 +81,17 @@
   <main id="content"></main>
 
   <script src="renderer.js" defer></script>
+
+  <!-- Add hook for Kill button -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const killBtn = document.getElementById("kill");
+      if (killBtn) {
+        killBtn.addEventListener("click", () => {
+          window.api.killApp();
+        });
+      }
+    });
+  </script>
 </body>
 </html>

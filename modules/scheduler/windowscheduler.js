@@ -33,6 +33,9 @@ const windowScheduler = {
                 $definition.Settings.DisallowStartIfOnBatteries = $false
                 $definition.Settings.StopIfGoingOnBatteries = $false
 
+                # Run if the task was missed
+                $definition.Settings.StartWhenAvailable = $true
+
                 # Ensure interactive mode stays enabled
                 $principal = $definition.Principal
                 $principal.LogonType = 3   # TASK_LOGON_INTERACTIVE_TOKEN
@@ -58,4 +61,3 @@ const windowScheduler = {
 };
 
 module.exports = { windowScheduler };
-

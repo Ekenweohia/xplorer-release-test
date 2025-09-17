@@ -32,14 +32,17 @@ const api = {
   getWhitelist: () => ipcRenderer.invoke('get-whitelist'),
   updateWhitelist: () => ipcRenderer.invoke('update-whitelist'),
 
-  // Updated killApp to use invoke so it returns a Promise
+  // ✅ Kill app - returns a Promise
   killApp: () => ipcRenderer.invoke('kill-app'),
 
   openExternal: url => isString(url) && shell.openExternal(url),
 
   onTabClosed: cb => ipcRenderer.on('tab-closed', (_e, id) => cb?.(id)),
   onTabCreated: cb => ipcRenderer.on('tab-created', (_e, { viewId, url }) => cb?.({ viewId, url })),
-  onTabActivated: cb => ipcRenderer.on('tab-activated', (_e, id) => cb?.(id))
+  onTabActivated: cb => ipcRenderer.on('tab-activated', (_e, id) => cb?.(id)),
+
+  // ✅ Expose listener for Kill button
+  onShowKillButton: cb => ipcRenderer.on('show-kill-button', cb)
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);

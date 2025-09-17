@@ -1,28 +1,66 @@
-
-const { initializeModules } = require('./modules');
-initializeModules();
-
-const { app, BrowserWindow, session, ipcMain, globalShortcut, Menu } = require('electron');
+const { app, BrowserWindow, session, Menu, ipcMain } = require('electron');
 const path = require('path');
-const configManager = require('./modules/configmanager');
+const userDataPath = path.join(process.env.APPDATA || process.env.HOME || process.env.USERPROFILE, 'XplorerLockdownData');
+app.setPath('userData', userDataPath);
+const { initializeModules } = require('./modules');
+
+initializeModules();
 const tabManager = require('./modules/tabmanager');
 const apiManager = require('./modules/apimanager');
 const securityManager = require('./modules/securitymanager');
-const schedulerManager = require('./modules/schedulermanager');
 const { scheduler } = require('./modules/scheduler');
+require('./modules/ipcHandlers')(ipcMain);
+const { setupKillTimer, clearKillTimer } = require('./modules/killButtonManager');
+
 
 let win;
+function blockAppKeys(win) {
+  const blockedKeys = [
+    { key: 'Escape' },
+    { key: 'Delete' },
+    { key: 'w', ctrl: true },
+    { key: 'F4', alt: true },
+    { key: 'F4', ctrl: true },
+    { key: 'q', ctrl: true },
+    { key: 'q', meta: true }, 
+    { key: 'w', meta: true },
+    { key: 'h', meta: true },
+    { key: 'm', meta: true }
+  ];
+  // Window-level key blocking
+  win.webContents.on('before-input-event', (event, input) => {
+    for (const k of blockedKeys) {
+      let match = input.key.toLowerCase() === (k.key || '').toLowerCase();
+      if (!match) continue;
+
+      if ((k.ctrl && !input.control) ||
+          (k.alt && !input.alt) ||
+          (k.shift && !input.shift) ||
+          (k.meta && !input.meta)) {
+        match = false;
+      }
+
+      if (match) {
+        event.preventDefault();
+        console.log(`Blocked key: ${input.key} | ctrl:${input.control} alt:${input.alt} shift:${input.shift} meta:${input.meta}`);
+        break;
+      }
+    }
+  });
+}
 
 function createWindow() {
-  //console.log('Creating main window');
   win = new BrowserWindow({
     fullscreen: true,
     kiosk: true,
+    alwaysOnTop: true,
     frame: false,
     skipTaskbar: true,
+    autoHideMenuBar: true,
     closable: false,
+    show: false,
     minimizable: false,
-    maximizable: false,
+    maximizable: true,
     movable: false,
     webPreferences: { 
       preload: path.join(__dirname, 'preload.js'), 
@@ -32,40 +70,22 @@ function createWindow() {
     }
   });
 
-  win.setMaxListeners(20); // Increase max listeners to avoid warnings
+  win.setMaxListeners(20);
   securityManager.setupWebRequestHandling(session);
-  
   win.loadFile('index.html');
 
-  // ✅ Initialize tabManager only when window is ready
   win.once('ready-to-show', () => {
     tabManager.initialize(win);
+    setupKillTimer(win, 60 * 1000);
+    blockAppKeys(win); // Strongest key blocking
+    win.show();
+    win.focus();
   });
 
-  setupGlobalShortcuts();
   setupApplicationMenu();
   apiManager.setupRequestMonitoring(session);
 
-  if (apiManager.getApiToken()) {
-    schedulerManager.startConfigPolling();
-  }
-  
-  schedulerManager.setupAutoShutdown();
-  schedulerManager.scheduleStartup();
-  schedulerManager.setupOSLevelScheduler();
-}
 
-function setupGlobalShortcuts() {
-  ['Esc','Alt+Escape','Alt+F4','Ctrl+W','Command+W','Ctrl+Q','Command+Q','Ctrl+F4','CommandOrControl+W','CommandOrControl+Q']
-    .forEach(accel => {
-      //console.log('Registering global shortcut:', accel);
-      globalShortcut.register(accel, () => {});
-    });
-
-  if (!app.isPackaged) {
-    //console.log('Registering devtools shortcut');
-    globalShortcut.register('Control+Shift+I', () => win.webContents.toggleDevTools());
-  }
 }
 
 function setupApplicationMenu() {
@@ -75,38 +95,47 @@ function setupApplicationMenu() {
         { label: 'Reload', accelerator: 'Ctrl+R', click() { win.webContents.send('menu-reload'); } },
         { role: 'quit' }
       ] },
-    { label: 'View', submenu: [ { role: 'toggledevtools' }, { type: 'separator' }, { role: 'zoomin' }, { role: 'zoomout' }, { role: 'resetzoom' } ] },
-    { label: 'Edit', submenu: [ { role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectall' } ] }
+    { label: 'View', submenu: [
+        { role: 'toggledevtools' }, 
+        { type: 'separator' },
+        { role: 'zoomin' },
+        { role: 'zoomout' },
+        { role: 'resetzoom' }
+      ] },
+    { label: 'Edit', submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectall' }
+      ] }
   ]);
   Menu.setApplicationMenu(menu);
 }
 
-require('./modules/IPChandlers')(ipcMain);
-
 app.whenReady().then(() => {
-  //console.log('App is ready, creating window');
   createWindow();
+
   app.on('activate', () => { 
-    //console.log('App activated');
     if (!BrowserWindow.getAllWindows().length) createWindow(); 
   });
 
-  // Example: Run every day at 08:30
-  scheduler.appStartup("03", "25");
+  // Scheduler for auto-startup
+  scheduler.appStartup("16", "27", () => {
+    if (win) {
+      win.show();
+      win.focus();
+    }
+  });
 });
 
-app.on('window-all-closed', () => {
-  //console.log('All windows closed');
-  schedulerManager.stopConfigPolling();
-  schedulerManager.clearStartupTimeout();
-});
+
 
 app.on('will-quit', () => {
-  //console.log('App will quit');
-  schedulerManager.stopConfigPolling();
-  schedulerManager.clearStartupTimeout();
-  
-  if (!configManager.getConfig().autoStartup) {
-    schedulerManager.removeOSLevelScheduler();
-  }
+
+  clearKillTimer();
+
+ 
 });
