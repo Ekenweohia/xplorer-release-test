@@ -6,11 +6,11 @@ const { initializeModules } = require('./modules');
 
 initializeModules();
 const tabManager = require('./modules/tabmanager');
-const apiManager = require('./modules/apimanager');
 const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');
 require('./modules/ipcHandlers')(ipcMain);
 const { setupKillTimer, clearKillTimer } = require('./modules/killButtonManager');
+const requestMiddleware = require('./modules/middleware');
 
 
 let win;
@@ -83,7 +83,7 @@ function createWindow() {
   });
 
   setupApplicationMenu();
-  apiManager.setupRequestMonitoring(session);
+  requestMiddleware.setupRequestMonitoring(session);
 
 
 }

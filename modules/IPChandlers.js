@@ -1,7 +1,5 @@
 const { app } = require('electron');
-const configManager = require('./configmanager');
-const deviceManager = require('./devicemanager');
-const apiManager = require('./apimanager');
+const apiManager = require('./api');
 const securityManager = require('./securitymanager');
 const tabManager = require('./tabmanager');
 
@@ -10,26 +8,12 @@ module.exports = function setupIpcHandlers(ipcMain) {
   // Device management handlers
   ipcMain.handle('register-device', async () => {
     //console.log('IPC: register-device called');
-    const result = await deviceManager.registerDevice();
+    const result = await apiManager.registerDevice();
     if (result.success) {
     }
     return result;
   });
 
-  ipcMain.handle('get-device-config', async () => {
-    //console.log('IPC: get-device-config called');
-    return { success: true, config: configManager.getConfig() };
-  });
-
-  ipcMain.handle('get-device-info', () => {
-   // console.log('IPC: get-device-info called');
-    return {
-      deviceId: configManager.getDeviceId(),
-      deviceName: configManager.getConfig().deviceName,
-      apiToken: apiManager.getApiToken(),
-      hasApiToken: !!apiManager.getApiToken()
-    };
-  });
 
   ipcMain.handle('set-api-token', (_e, token) => {
     //console.log('IPC: set-api-token called');
@@ -58,12 +42,12 @@ module.exports = function setupIpcHandlers(ipcMain) {
     //console.log('IPC: force-config-check called');
     try {
       if (apiManager.getApiToken()) {
-        const loggedInUser = await deviceManager.getLoggedInUser();
+        const loggedInUser = await apiManager.getLoggedInUser();
         if (loggedInUser.success) {
           const isScholar = true; // loggedInUser.data.roles.includes("scholar")
           if (isScholar) {
             const scholarId = 200; // loggedInUser.data.scholar.id
-            await deviceManager.fetchDeviceConfig(scholarId);
+            await apiManager.fetchDeviceConfig(scholarId);
           }
         }
       }

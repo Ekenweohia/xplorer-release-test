@@ -1,6 +1,4 @@
-const configManager = require('./configmanager');
-const deviceManager = require('./devicemanager');
-const apiManager = require('./apimanager');
+const apiManager = require('./api');
 const securityManager = require('./securitymanager');
 const tabManager = require('./tabmanager');
 
@@ -8,15 +6,11 @@ const tabManager = require('./tabmanager');
 // Initialize all modules
 function initializeModules() {
  // console.log('Initializing modules...');
-  configManager.initialize();
-  apiManager.initialize();
   securityManager.initialize();
 }
 
 module.exports = {
   initializeModules,
-  configManager,
-  deviceManager,
   apiManager,
   securityManager,
   tabManager,
