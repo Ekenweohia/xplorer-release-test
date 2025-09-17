@@ -3,6 +3,7 @@ const path = require('path');
 const userDataPath = path.join(process.env.APPDATA || process.env.HOME || process.env.USERPROFILE, 'XplorerLockdownData');
 app.setPath('userData', userDataPath);
 const { initializeModules } = require('./modules');
+const {startConfigPolling} = require('./modules/cron');
 
 initializeModules();
 const tabManager = require('./modules/tabmanager');
@@ -10,7 +11,7 @@ const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');
 require('./modules/ipcHandlers')(ipcMain);
 const { setupKillTimer, clearKillTimer } = require('./modules/killButtonManager');
-const requestMiddleware = require('./modules/middleware');
+const requestMiddleware = require('./modules/middleware/request.middleware');
 
 
 let win;
@@ -49,14 +50,14 @@ function blockAppKeys(win) {
   });
 }
 
-function createWindow() {
+async function createWindow() {
   win = new BrowserWindow({
     fullscreen: true,
-    kiosk: true,
-    alwaysOnTop: true,
+    kiosk: false,
+    alwaysOnTop: false,
     frame: false,
-    skipTaskbar: true,
-    autoHideMenuBar: true,
+    skipTaskbar: false,
+    autoHideMenuBar: false,
     closable: false,
     show: false,
     minimizable: false,
@@ -84,7 +85,7 @@ function createWindow() {
 
   setupApplicationMenu();
   requestMiddleware.setupRequestMonitoring(session);
-
+  await startConfigPolling(); // Start the configuration polling job
 
 }
 
@@ -115,11 +116,11 @@ function setupApplicationMenu() {
   Menu.setApplicationMenu(menu);
 }
 
-app.whenReady().then(() => {
-  createWindow();
+app.whenReady().then(async () => {
+  await createWindow();
 
-  app.on('activate', () => { 
-    if (!BrowserWindow.getAllWindows().length) createWindow(); 
+  app.on('activate', async () => { 
+    if (!BrowserWindow.getAllWindows().length) await createWindow(); 
   });
 
   // Scheduler for auto-startup

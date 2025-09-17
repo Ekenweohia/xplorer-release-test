@@ -55,21 +55,21 @@ async function registerDevice(deviceId, deviceName = os.hostname()) {
 
 async function getLoggedInUser() {
   const token = await getApiToken()
+  console.log(token);
+  
   const response = await fetch(LOGGEDIN_USER_URL, {
     method: 'GET',
     headers: { 'Authorization': `Bearer ${token}` },
   })
-
-
-  console.log('🔑 Captured from logged in user', response);
   
   return response.json();
 }
 
 
 async function fetchDeviceConfig(scholarId) {
+  const token = await getApiToken()
   const response = await fetch(`${GET_CONFIG_URL}/${scholarId}`, {
-    headers: { 'Authorization': `Bearer ${apiToken}` },
+    headers: { 'Authorization': `Bearer ${token}` },
   });
   return response.json();
 }
