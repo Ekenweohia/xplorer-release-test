@@ -1,7 +1,7 @@
 const schedule = require('node-schedule');
 const apiManager = require('./api');
 
-const DEFAULT_CRON = '* * * * * *'; // Every 2 minutes
+const DEFAULT_CRON = '*/2 * * * *'; // Every 2 minutes
 let configPollJob = null;
 
 /**
@@ -52,7 +52,8 @@ function cancelConfigPolling() {
  */
 async function handleConfigPolling() {
   console.log("hello fron handleConfigPolling");
-  
+  // this should fetch the device commands and not the device settings
+  // the function that fetches the device settings should be called after the user logs in
   const user = await apiManager.getLoggedInUser();
   const roles = user?.data?.roles ?? [];
   const scholarId = 45 // user?.data?.scholar?.id;
@@ -72,9 +73,10 @@ async function handleConfigPolling() {
   const usageSettings = scholarSettings.data.find(setting => setting.type == 'usage_period')
   console.log('[ConfigPolling] Scholar settings fetched:', scholarSettings);
   console.log(usageSettings);
-  // save the config in a
+
   if(usageSettings.type === 'usage_period'){
     const startUpTime = usageSettings.value.from
+    apiManager.saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
     console.log(startUpTime);
   }
 }
