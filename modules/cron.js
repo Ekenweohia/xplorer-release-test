@@ -1,7 +1,7 @@
 const schedule = require('node-schedule');
 const apiManager = require('./api');
 
-const DEFAULT_CRON = '*/2 * * * *'; // Every 2 minutes
+const DEFAULT_CRON = '* * * * * *'; // Every 2 minutes
 let configPollJob = null;
 
 /**
@@ -75,9 +75,10 @@ async function handleConfigPolling() {
   console.log(usageSettings);
 
   if(usageSettings.type === 'usage_period'){
-    const startUpTime = usageSettings.value.from
-    apiManager.saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
+    const startUpTime = usageSettings.value.from    
     console.log(startUpTime);
+
+    apiManager.saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
   }
 }
 
