@@ -88,16 +88,18 @@ async function fetchDeviceConfig(scholarId) {
 
 function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
   let timeScheduled = endHour - startHour
+   if (!fs.existsSync(SCHEDULE_PATH)){
+      fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule));
+   }
   const currentSetting = fetchUsageHoursSettingFromFile()
   let timeUsed = currentSetting.timeUsed; 
   const schedule = { timeUsed, timeScheduled };
   
-  fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule));
 }
 
 function fetchUsageHoursSettingFromFile() {
   try {
-    if (!fs.existsSync(SCHEDULE_PATH)) return null;
+    if (!fs.existsSync(SCHEDULE_PATH)) return {};
     const raw = fs.readFileSync(SCHEDULE_PATH, 'utf8');
     return JSON.parse(raw);
   } catch (err) {
