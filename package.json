@@ -18,7 +18,9 @@
     "keytar": "^7.9.0",
     "node-fetch": "^2.7.0",
     "node-machine-id": "^1.1.12",
-    "node-schedule": "^2.1.1"
+    "node-schedule": "^2.1.1",
+    "sudo-prompt": "^9.2.1",
+    "winreg": "^1.2.5"
   },
   "devDependencies": {
     "electron": "^37.2.2",

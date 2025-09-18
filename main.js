@@ -2,19 +2,22 @@ const { app, BrowserWindow, session, Menu, ipcMain } = require('electron');
 const path = require('path');
 const userDataPath = path.join(process.env.APPDATA || process.env.HOME || process.env.USERPROFILE, 'XplorerLockdownData');
 app.setPath('userData', userDataPath);
+
 const { initializeModules } = require('./modules');
-const {startConfigPolling} = require('./modules/cron');
+const { startConfigPolling } = require('./modules/cron');
+const { applyCtrlAltDelRestrictions, removeCtrlAltDelRestrictions } = require("./ctrlAltDelPolicies");
+const { isElevated, relaunchAsAdmin } = require("./modules/adminPriviledge/adminHelper");
 
 initializeModules();
 const tabManager = require('./modules/tabmanager');
 const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');
-require('./modules/ipcHandlers')(ipcMain);
+require('./modules/IPChandlers')(ipcMain);
 const { setupKillTimer, clearKillTimer } = require('./modules/killButtonManager');
 const requestMiddleware = require('./modules/middleware/request.middleware');
 
-
 let win;
+
 function blockAppKeys(win) {
   const blockedKeys = [
     { key: 'Escape' },
@@ -28,19 +31,16 @@ function blockAppKeys(win) {
     { key: 'h', meta: true },
     { key: 'm', meta: true }
   ];
-  // Window-level key blocking
   win.webContents.on('before-input-event', (event, input) => {
     for (const k of blockedKeys) {
       let match = input.key.toLowerCase() === (k.key || '').toLowerCase();
       if (!match) continue;
-
       if ((k.ctrl && !input.control) ||
           (k.alt && !input.alt) ||
           (k.shift && !input.shift) ||
           (k.meta && !input.meta)) {
         match = false;
       }
-
       if (match) {
         event.preventDefault();
         console.log(`Blocked key: ${input.key} | ctrl:${input.control} alt:${input.alt} shift:${input.shift} meta:${input.meta}`);
@@ -78,15 +78,14 @@ async function createWindow() {
   win.once('ready-to-show', () => {
     tabManager.initialize(win);
     setupKillTimer(win, 60 * 1000);
-    blockAppKeys(win); // Strongest key blocking
+    blockAppKeys(win);
     win.show();
     win.focus();
   });
 
   setupApplicationMenu();
   requestMiddleware.setupRequestMonitoring(session);
-  await startConfigPolling(); // Start the configuration polling job
-
+  await startConfigPolling();
 }
 
 function setupApplicationMenu() {
@@ -124,7 +123,7 @@ app.whenReady().then(async () => {
   });
 
   // Scheduler for auto-startup
-  scheduler.appStartup("16", "27", () => {
+  scheduler.appStartup("08", "15", () => {
     if (win) {
       win.show();
       win.focus();
@@ -132,11 +131,52 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on("ready", async () => {
+  if (!isElevated()) {
+    console.log("⚠️ Not running as admin. Restarting with elevation...");
+    try {
+      await relaunchAsAdmin();
+      app.quit(); // quit current non-admin instance
+      return;
+    } catch (err) {
+      console.error("❌ Failed to relaunch as admin:", err);
+      app.quit();
+      return;
+    }
+  }
+
+  applyCtrlAltDelRestrictions(); // only runs if admin
+  await createWindow();
+});
 
 
-app.on('will-quit', () => {
+app.on("will-quit", async () => {
+  await cleanupRestrictions();
+});
 
+// Catch Ctrl+C in terminal
+process.on("SIGINT", async () => {
+  await cleanupRestrictions();
+  process.exit(0);
+});
+
+// Catch kill signals
+process.on("SIGTERM", async () => {
+  await cleanupRestrictions();
+  process.exit(0);
+});
+
+async function cleanupRestrictions() {
   clearKillTimer();
 
- 
-});
+  if (isElevated()) {
+    try {
+      await removeCtrlAltDelRestrictions();
+      console.log("🔓 Restrictions cleaned up on exit.");
+    } catch (err) {
+      console.error("❌ Failed to remove restrictions on exit:", err);
+    }
+  } else {
+    console.warn("⚠️ Not admin at exit, cannot remove restrictions.");
+  }
+}
