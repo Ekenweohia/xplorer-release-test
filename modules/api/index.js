@@ -90,16 +90,18 @@ function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
   console.log("Saving usage hours to JSON file:", startHour, endHour);
   
   let timeScheduled = endHour - startHour
+   if (!fs.existsSync(SCHEDULE_PATH)){
+      fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule));
+   }
   const currentSetting = fetchUsageHoursSettingFromFile()
   let timeUsed = currentSetting ? currentSetting.timeUsed : 0; 
   const schedule = { timeUsed, timeScheduled };
   
-  fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule));
 }
 
 function fetchUsageHoursSettingFromFile() {
   try {
-    if (!fs.existsSync(SCHEDULE_PATH)) return null;
+    if (!fs.existsSync(SCHEDULE_PATH)) return {};
     const raw = fs.readFileSync(SCHEDULE_PATH, 'utf8');
     return JSON.parse(raw);
   } catch (err) {
