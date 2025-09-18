@@ -86,24 +86,30 @@ async function fetchDeviceConfig(scholarId) {
   return response.json();
 }
 
+
 function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
-  console.log("Saving usage hours to JSON file:", startHour, endHour);
-    const currentSetting = fetchUsageHoursSettingFromFile()
+  console.log("[Watchdog] Saving usage hours:", startHour, endHour);
 
-  let timeScheduled = endHour - startHour
-    let timeUsed = currentSetting ? currentSetting.timeUsed : 0; 
+  const currentSetting = fetchUsageHoursSettingFromFile();
 
-    const schedule = { timeUsed, timeScheduled };
+  const timeScheduled = calculateScheduledHours(startHour, endHour);
+  const timeUsed = currentSetting?.timeUsed ?? 0;
 
-   if (!fs.existsSync(SCHEDULE_PATH)){
-      fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule));
-   }
-  
+  const schedule = { startHour, endHour, timeUsed, timeScheduled };
+
+  try {
+    fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule, null, 2));
+    console.log("[Watchdog] Schedule saved:", schedule);
+  } catch (err) {
+    console.error("[Watchdog] Failed saving schedule:", err);
+  }
 }
 
 function fetchUsageHoursSettingFromFile() {
   try {
-    if (!fs.existsSync(SCHEDULE_PATH)) return {};
+    if (!fs.existsSync(SCHEDULE_DIR)) {
+      fs.mkdirSync(SCHEDULE_DIR, { recursive: true });
+    }
     const raw = fs.readFileSync(SCHEDULE_PATH, 'utf8');
     return JSON.parse(raw);
   } catch (err) {
@@ -111,6 +117,15 @@ function fetchUsageHoursSettingFromFile() {
     return null;
   }
 }
+
+function calculateScheduledHours(startHour, endHour) {
+  // Handles midnight wrap-around too
+  if (endHour >= startHour) {
+    return endHour - startHour;
+  }
+  return (24 - startHour) + endHour;
+}
+
 
 module.exports = {
   fetchLoggedInUser,
