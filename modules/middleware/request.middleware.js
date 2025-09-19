@@ -1,6 +1,6 @@
-const { setApiToken, getApiToken, saveApiToken, saveLoggedInUser, getLoggedInUser} = require('../api');
 const { getMainWindow } = require('../windowManager');
 const {showKillButtonNow} = require('../killButtonManager');
+const {fetchLoggedInUser, registerDevice, saveApiToken, saveLoggedInUser, saveDeviceId, processDeviceSettings} = require('../api');
 
 function setupRequestMonitoring(session) {
   session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {
@@ -26,6 +26,17 @@ function setupRequestMonitoring(session) {
            const device = await registerDevice()
            await saveDeviceId(device.data)
            console.log(device);
+           const roles = user?.data?.roles ?? [];
+            if(!Array.isArray(roles)){
+              return false
+            }
+            if(roles.includes('scholar')){
+              await processDeviceSettings(loggedInUser.data)
+              // trigger the kill button if there is a settings with type 'shutdown'
+            }else {
+              
+            }
+
            
           }
         }

@@ -2,7 +2,7 @@ const os = require('os');
 const fetch = require('node-fetch');
 const keytar = require('keytar');
 const { machineIdSync } = require('node-machine-id');
-const fs = require('fs');
+const fs = require('fs').promises;
 const path = require('path');
 const APPDATA = process.env.APPDATA || (os.homedir() + '/AppData/Roaming');
 const SCHEDULE_DIR = path.join(APPDATA, 'LockdownBrowser');
@@ -15,6 +15,7 @@ const DEVICE_ID = machineIdSync()
 const API_BASE_URL = process.env.XPLORER_API_BASE_URL || 'https://api.sparkbridges.com/staging/api/v1/';
 const REGISTER_DEVICE_URL = `${API_BASE_URL}devices`;
 const LOGGEDIN_USER_URL = `${API_BASE_URL}users/me`;
+const DEVICE_COMMAND_URL = `${API_BASE_URL}devices/commands`;
 const GET_CONFIG_URL = `${API_BASE_URL}devices/settings`;
 
 let apiToken = null;
@@ -31,6 +32,11 @@ async function getLoggedInUser() {
 async function saveDeviceId(deviceId) {
     await keytar.setPassword(KEYTAR_SERVICE, DEVICE_ID, deviceId);
 }
+
+async function getDeviceId() {
+    await keytar.getPassword(KEYTAR_SERVICE, DEVICE_ID);
+}
+
 async function saveApiToken(token) {
     await keytar.setPassword(KEYTAR_SERVICE, API_TOKEN, token);
 }
@@ -78,6 +84,22 @@ async function fetchLoggedInUser() {
 }
 
 
+async function fetchPendingDeviceCommands() {
+  const token = await getApiToken()
+  const deviceId = 2 //await getDeviceId()
+  console.log('deviceId', deviceId, `${DEVICE_COMMAND_URL}?device_id=${deviceId}`);
+  
+  if(!deviceId || !token){
+    return false
+  }
+  const response = await fetch(`${DEVICE_COMMAND_URL}?device_id=${deviceId}`, {
+    method: 'GET',
+    headers: { 'Authorization': `Bearer ${token}` },
+  })
+
+  return response.json();
+}
+
 async function fetchDeviceConfig(scholarId) {
   const token = await getApiToken()
   const response = await fetch(`${GET_CONFIG_URL}/${scholarId}`, {
@@ -86,11 +108,36 @@ async function fetchDeviceConfig(scholarId) {
   return response.json();
 }
 
+async function processDeviceSettings(user) {
+  const roles = user?.data?.roles ?? [];
+  const scholarId = 45 // user?.data?.scholar?.id;
 
-function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
-  console.log("[Watchdog] Saving usage hours:", startHour, endHour);
+  if(!Array.isArray(roles)){ // TODO: Replace with actual role check roles.includes('scholar')
+    return false
+  }
 
-  const currentSetting = fetchUsageHoursSettingFromFile();
+  if(!scholarId){
+    return false
+  }
+  const scholarSettings = await fetchDeviceConfig(scholarId);
+
+  if(!scholarSettings || !scholarSettings.data){
+    return false
+  }
+  const usageSettings = scholarSettings.data.find(setting => setting.type == 'usage_period')
+
+  if(usageSettings.type === 'usage_period'){
+    apiManager.saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
+  }
+
+  if(usageSettings.type === 'shutdown'){
+    // make the kill button visible
+  }
+}
+
+async function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
+  await createUsageHoursFile()
+  const currentSetting = await fetchUsageHoursSettingFromFile();
 
   const timeScheduled = calculateScheduledHours(startHour, endHour);
   const timeUsed = currentSetting?.timeUsed ?? 0;
@@ -98,22 +145,38 @@ function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
   const schedule = { startHour, endHour, timeUsed, timeScheduled };
 
   try {
-    fs.writeFileSync(SCHEDULE_PATH, JSON.stringify(schedule, null, 2));
-    console.log("[Watchdog] Schedule saved:", schedule);
+    await fs.writeFile(SCHEDULE_PATH, JSON.stringify(schedule, null, 2));
+    console.log("Schedule saved:", schedule);
   } catch (err) {
-    console.error("[Watchdog] Failed saving schedule:", err);
+    console.error("Failed saving schedule:", err);
   }
 }
 
-function fetchUsageHoursSettingFromFile() {
+async function fetchUsageHoursSettingFromFile() {
   try {
-    if (!fs.existsSync(SCHEDULE_DIR)) {
-      fs.mkdirSync(SCHEDULE_DIR, { recursive: true });
-    }
-    const raw = fs.readFileSync(SCHEDULE_PATH, 'utf8');
+    const raw = await fs.readFile(SCHEDULE_PATH, 'utf8');
     return JSON.parse(raw);
   } catch (err) {
     console.error('[Watchdog] Failed reading schedule:', err);
+    return null;
+  }
+}
+
+async function createUsageHoursFile() {
+  try {
+    // Ensure schedule directory exists
+    await fs.mkdir(SCHEDULE_DIR, { recursive: true });
+
+    // Check if schedule.json already exists
+    try {
+      await fs.access(SCHEDULE_PATH); // throws if not found
+    } catch {
+      // If it doesn't exist, create it with an empty object
+      await fs.writeFile(SCHEDULE_PATH, JSON.stringify({}, null, 2), 'utf8');
+      console.log('Created new usage hours file at:', SCHEDULE_PATH);
+    }
+  } catch (err) {
+    console.error('Error occurred while creating schedule file:', err);
     return null;
   }
 }
@@ -128,6 +191,9 @@ function calculateScheduledHours(startHour, endHour) {
 
 
 module.exports = {
+  fetchPendingDeviceCommands,
+  getDeviceId,
+  processDeviceSettings,
   fetchLoggedInUser,
   getLoggedInUser,
   saveDeviceId,
