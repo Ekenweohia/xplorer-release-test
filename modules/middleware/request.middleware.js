@@ -19,12 +19,14 @@ function setupRequestMonitoring(session) {
             const win = getMainWindow();
             showKillButtonNow(win);
             await saveApiToken(token);
-           const loggedInUser = await getLoggedInUser();
-           console.log(loggedInUser);
+           const loggedInUser = await fetchLoggedInUser();                      
+           const response = await saveLoggedInUser(loggedInUser.data)
+           console.log(response);
            
-           await saveLoggedInUser(LoggedInUser)
-           const getLoggedInUser2 = await keytar.getPassword(KEYTAR_SERVICE, LoggedInUser);
-           console.log('🔑 Captured API Token from header81', getLoggedInUser2);
+           const device = await registerDevice()
+           await saveDeviceId(device.data)
+           console.log(device);
+           
           }
         }
       }
