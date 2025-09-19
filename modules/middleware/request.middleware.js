@@ -1,4 +1,6 @@
 const { setApiToken, getApiToken, saveApiToken, saveLoggedInUser, getLoggedInUser} = require('../api');
+const { getMainWindow } = require('../windowManager');
+const {showKillButtonNow} = require('../killButtonManager');
 
 function setupRequestMonitoring(session) {
   session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {
@@ -14,6 +16,8 @@ function setupRequestMonitoring(session) {
           const parts = authHeader.split(' ');
           const token = parts.length === 2 ? parts[1] : undefined;
           if (token) {
+            const win = getMainWindow();
+            showKillButtonNow(win);
             await saveApiToken(token);
            const loggedInUser = await getLoggedInUser();
            console.log(loggedInUser);

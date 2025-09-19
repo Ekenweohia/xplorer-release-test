@@ -42,7 +42,8 @@ const api = {
   onTabActivated: cb => ipcRenderer.on('tab-activated', (_e, id) => cb?.(id)),
 
   // ✅ Expose listener for Kill button
-  onShowKillButton: cb => ipcRenderer.on('show-kill-button', cb)
+  onShowKillButton: cb => ipcRenderer.on('show-kill-button', cb),
+  onHideKillButton: cb => ipcRenderer.on('hide-kill-button', cb)
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);

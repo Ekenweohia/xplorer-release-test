@@ -19,11 +19,12 @@
     "node-fetch": "^2.7.0",
     "node-machine-id": "^1.1.12",
     "node-schedule": "^2.1.1",
+    "node-windows": "^1.0.0-beta.8",
     "sudo-prompt": "^9.2.1",
     "winreg": "^1.2.5"
   },
   "devDependencies": {
-    "electron": "^37.2.2",
+    "electron": "^28.2.2",
     "electron-builder": "^26.0.12",
     "icon-gen": "^5.0.0",
     "png-to-ico": "^2.1.8",
@@ -39,16 +40,15 @@
     },
     "files": [
       "**/*",
-      "scripts/*.sh",
-      "scripts/*.js"
+      "scripts/*",
+      "build/task.xml"
     ],
     "win": {
       "icon": "assets/icon.ico",
       "target": [
         "nsis"
       ],
-      "forceCodeSigning": false,
-      "signAndEditExecutable": true
+      "forceCodeSigning": false
     },
     "nsis": {
       "oneClick": false,

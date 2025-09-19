@@ -12,7 +12,8 @@ const {
   onTabCreated,
   onTabActivated,
   openExternal,
-  onShowKillButton   // ✅ added from preload
+  onShowKillButton,   // ✅ added from preload
+  onHideKillButton    // ✅ make sure it's imported
 } = window.electronAPI;
 
 let tabs = [];      
@@ -239,6 +240,11 @@ async function syncWhitelist() {
   // ✅ Listen for main process signal to reveal Kill button
   onShowKillButton?.(() => {
     if (btns.kill) btns.kill.style.display = 'inline-block';
+  });
+
+  // ✅ Listen for main process signal to hide Kill button
+  onHideKillButton?.(() => {
+    if (btns.kill) btns.kill.style.display = 'none';
   });
 
   urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') onGo(); });

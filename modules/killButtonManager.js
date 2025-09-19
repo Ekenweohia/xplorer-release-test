@@ -1,6 +1,6 @@
 let _timer = null;
 
-function   clearKillTimer() {
+function clearKillTimer() {
   if (_timer) {
     clearTimeout(_timer);
     _timer = null;
@@ -16,7 +16,10 @@ function setupKillTimer(win, durationMs) {
   clearKillTimer();
   if (!win || win.isDestroyed()) return;
 
+  // Immediately show button (your code had it uncommented)
   win.webContents.send("show-kill-button"); 
+
+  // If you wanted it delayed instead, uncomment this part:
   // _timer = setTimeout(() => {
   //   if (win && !win.isDestroyed()) {
   //     win.webContents.send("show-kill-button"); 
@@ -25,7 +28,7 @@ function setupKillTimer(win, durationMs) {
 }
 
 /**
- * Schedule a kill to appear at an absolute Date object / timestamp.
+ * Schedule a kill button to appear at an absolute Date object / timestamp.
  * @param {BrowserWindow} win
  * @param {Date|number} when - Date or timestamp (ms)
  */
@@ -42,9 +45,23 @@ function scheduleKillAt(win, when) {
   setupKillTimer(win, ms);
 }
 
+/**
+ * Show the kill button immediately.
+ * @param {BrowserWindow} win
+ */
 function showKillButtonNow(win) {
   if (win && !win.isDestroyed()) {
     win.webContents.send("show-kill-button"); // ✅ consistent
+  }
+}
+
+/**
+ * Hide the kill button immediately (opposite of showKillButtonNow).
+ * @param {BrowserWindow} win
+ */
+function hideKillButtonNow(win) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send("hide-kill-button"); // 🔄 opposite signal
   }
 }
 
@@ -53,4 +70,5 @@ module.exports = {
   scheduleKillAt,
   clearKillTimer,
   showKillButtonNow,
+  hideKillButtonNow, 
 };

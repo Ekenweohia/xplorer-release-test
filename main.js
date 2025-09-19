@@ -6,14 +6,15 @@ app.setPath('userData', userDataPath);
 const { initializeModules } = require('./modules');
 const { startConfigPolling } = require('./modules/cron');
 const { applyCtrlAltDelRestrictions, removeCtrlAltDelRestrictions } = require("./ctrlAltDelPolicies");
-const { isElevated, relaunchAsAdmin } = require("./modules/adminPriviledge/adminHelper");
+const {setMainWindow} = require('./modules/windowManager');
+
 
 initializeModules();
 const tabManager = require('./modules/tabmanager');
 const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');
 require('./modules/IPChandlers')(ipcMain);
-const { setupKillTimer, clearKillTimer } = require('./modules/killButtonManager');
+const { clearKillTimer, hideKillButtonNow, showKillButtonNow } = require('./modules/killButtonManager');
 const requestMiddleware = require('./modules/middleware/request.middleware');
 
 let win;
@@ -77,7 +78,7 @@ async function createWindow() {
 
   win.once('ready-to-show', () => {
     tabManager.initialize(win);
-    setupKillTimer(win, 60 * 1000);
+    setMainWindow(win)
     blockAppKeys(win);
     win.show();
     win.focus();
@@ -123,7 +124,7 @@ app.whenReady().then(async () => {
   });
 
   // Scheduler for auto-startup
-  scheduler.appStartup("08", "15", () => {
+  scheduler.appStartup("09", "15", () => {
     if (win) {
       win.show();
       win.focus();
@@ -131,23 +132,6 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on("ready", async () => {
-  if (!isElevated()) {
-    console.log("⚠️ Not running as admin. Restarting with elevation...");
-    try {
-      await relaunchAsAdmin();
-      app.quit(); // quit current non-admin instance
-      return;
-    } catch (err) {
-      console.error("❌ Failed to relaunch as admin:", err);
-      app.quit();
-      return;
-    }
-  }
-
-  applyCtrlAltDelRestrictions(); // only runs if admin
-  await createWindow();
-});
 
 
 app.on("will-quit", async () => {
