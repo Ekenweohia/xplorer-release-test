@@ -5,16 +5,16 @@ const fs = require("fs");
 const watchdog_schedule = {
     /**
      * Schedule a Windows executable to run at logon and startup with admin privileges.
-     * @param {string} folderName - Name of the folder inside Program Files (x86)
+     * @param {string} folderName - Name of the folder inside Program Files 
      * @param {string} exeName - Name of the executable file
      * @param {string} taskName - Name of the scheduled task
      */
     scheduleTask(folderName, exeName, taskName = "UniversalAutoStart") {
-        // Detect Program Files (x86) dynamically
-        const programFilesX86 = process.env["ProgramFiles(x86)"];
-        if (!programFilesX86) return console.error("❌ Program Files (x86) path not found.");
+        // Detect Program Files dynamically
+        const programFiles = process.env["ProgramFiles"];
+        if (!programFiles) return console.error("❌ Program Files path not found.");
 
-        const exePath = path.join(programFilesX86, folderName, exeName);
+        const exePath = path.join(programFiles, folderName, exeName);
 
         // Check if folder and exe exist
         if (!fs.existsSync(exePath)) return console.error(`❌ Executable not found: ${exePath}`);
