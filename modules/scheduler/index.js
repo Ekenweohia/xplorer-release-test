@@ -5,6 +5,7 @@ const { windowScheduler } = require("./windowscheduler");
 const { macScheduler } = require("./macscheduler");
 const { linuxScheduler } = require("./linuxscheduler");
 
+
 const scheduler = {
     /**
      * Schedule an Electron app to run daily at a specific time

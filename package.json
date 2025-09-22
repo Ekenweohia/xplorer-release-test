@@ -43,6 +43,13 @@
       "scripts/*",
       "build/task.xml"
     ],
+    "extraResources": [
+      {
+        "from": "extras/",
+        "to": "watchdog/",
+        "filter": ["**/*"]
+      }
+    ],
     "win": {
       "icon": "assets/icon.ico",
       "target": [
