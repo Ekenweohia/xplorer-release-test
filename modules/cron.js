@@ -89,30 +89,6 @@ async function fetchDeviceCommands() {
       const deviceid = await apiManager.getDeviceId()
       await apiManager.updateDeviceCommandToSuccessful(deviceid,shutdownCommand.id)      
     }
-
-    if (!scholarSettings || !Array.isArray(scholarSettings.data) || scholarSettings.data.length === 0) {
-        console.warn("[ConfigPolling] No scholar settings returned.");
-        return false;
-    }
-
-    const usageSettings = scholarSettings.data.find(setting => setting.type === 'usage_period');
-    console.log('[ConfigPolling] Scholar settings fetched:', scholarSettings);
-    console.log('[ConfigPolling] Usage settings:', usageSettings);
-
-    if (usageSettings && usageSettings.type === 'usage_period') {
-        const startUpTime = usageSettings.value?.from;
-        const endTime = usageSettings.value?.to;
-
-        console.log("[ConfigPolling] Startup time:", startUpTime, "End time:", endTime);
-
-        if (startUpTime && endTime) {
-            apiManager.saveUsageHoursSettingsToJSONFile(startUpTime, endTime);
-        } else {
-            console.warn("[ConfigPolling] usageSettings.value is missing 'from' or 'to'");
-        }
-    } else {
-        console.warn("[ConfigPolling] No 'usage_period' setting found");
-    }
 }
 
 

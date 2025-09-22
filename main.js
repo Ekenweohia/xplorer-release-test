@@ -9,7 +9,6 @@ app.setPath('userData', userDataPath);
 // Modules
 const { initializeModules } = require('./modules');
 const { startConfigPolling } = require('./modules/cron');
-const { applyCtrlAltDelRestrictions, removeCtrlAltDelRestrictions } = require("./ctrlAltDelPolicies");
 const { setMainWindow } = require('./modules/windowManager');
 
 
@@ -17,7 +16,6 @@ initializeModules();
 const tabManager = require('./modules/tabmanager');
 const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');
-const { clearKillTimer, hideKillButtonNow, showKillButtonNow } = require('./modules/killButtonManager');
 const requestMiddleware = require('./modules/middleware/request.middleware');
 require('./modules/IPChandlers')(ipcMain);
 
@@ -128,22 +126,6 @@ function setupApplicationMenu() {
         ] }
     ]);
     Menu.setApplicationMenu(menu);
-}
-
-// Cleanup restrictions
-async function cleanupRestrictions() {
-    clearKillTimer();
-
-    if (isElevated()) {
-        try {
-            await removeCtrlAltDelRestrictions();
-            console.log("🔓 Restrictions cleaned up on exit.");
-        } catch (err) {
-            console.error("❌ Failed to remove restrictions on exit:", err);
-        }
-    } else {
-        console.warn("⚠️ Not admin at exit, cannot remove restrictions.");
-    }
 }
 
 // App ready
