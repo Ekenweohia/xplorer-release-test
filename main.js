@@ -11,6 +11,9 @@ const { initializeModules } = require('./modules');
 const { startConfigPolling } = require('./modules/cron');
 const { applyCtrlAltDelRestrictions, removeCtrlAltDelRestrictions } = require("./ctrlAltDelPolicies");
 const { setMainWindow } = require('./modules/windowManager');
+
+
+initializeModules();
 const tabManager = require('./modules/tabmanager');
 const securityManager = require('./modules/securitymanager');
 const { scheduler } = require('./modules/scheduler');

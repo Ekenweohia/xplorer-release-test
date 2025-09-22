@@ -1,9 +1,10 @@
+const { saveDeviceId, registerDevice, saveApiToken, saveLoggedInUser, fetchLoggedInUser, processDeviceSettings} = require('../api');
 const { getMainWindow } = require('../windowManager');
 const {showKillButtonNow} = require('../killButtonManager');
 const {fetchLoggedInUser, registerDevice, saveApiToken, saveLoggedInUser, saveDeviceId, processDeviceSettings} = require('../api');
 
 function setupRequestMonitoring(session) {
-  session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {
+  session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {    
     try {
       const url = new URL(details.url);
       const isApiHost = /(^|\.)sparkbridges\.com$/i.test(url.host);
@@ -15,26 +16,28 @@ function setupRequestMonitoring(session) {
         if (authHeader && typeof authHeader === 'string') {
           const parts = authHeader.split(' ');
           const token = parts.length === 2 ? parts[1] : undefined;
+          console.log(token);
+          
           if (token) {
             const win = getMainWindow();
-            showKillButtonNow(win);
             await saveApiToken(token);
-           const loggedInUser = await fetchLoggedInUser();                      
-           const response = await saveLoggedInUser(loggedInUser.data)
-           console.log(response);
-           
+            
+           const loggedInUser = await fetchLoggedInUser();                                 
+           await saveLoggedInUser(loggedInUser.data)  
+                    
            const device = await registerDevice()
+           
            await saveDeviceId(device.data)
-           console.log(device);
-           const roles = user?.data?.roles ?? [];
-            if(!Array.isArray(roles)){
+           const roles = loggedInUser?.data?.roles ?? [];
+            
+            if(!roles.length || roles.length <= 0){
               return false
             }
+
             if(roles.includes('scholar')){
               await processDeviceSettings(loggedInUser.data)
-              // trigger the kill button if there is a settings with type 'shutdown'
             }else {
-              
+              showKillButtonNow(win);              
             }
 
            

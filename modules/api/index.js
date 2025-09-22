@@ -7,7 +7,8 @@ const path = require('path');
 const APPDATA = process.env.APPDATA || (os.homedir() + '/AppData/Roaming');
 const SCHEDULE_DIR = path.join(APPDATA, 'LockdownBrowser');
 const SCHEDULE_PATH = path.join(SCHEDULE_DIR, 'schedule.json');
-
+const {showKillButtonNow} = require('../killButtonManager')
+const {getMainWindow} = require('../windowManager')
 const KEYTAR_SERVICE = 'SparkXplorer';
 const API_TOKEN = 'apiToken';
 const LOGGED_IN_USER = 'loggedInUser'
@@ -17,8 +18,6 @@ const REGISTER_DEVICE_URL = `${API_BASE_URL}devices`;
 const LOGGEDIN_USER_URL = `${API_BASE_URL}users/me`;
 const DEVICE_COMMAND_URL = `${API_BASE_URL}devices/commands`;
 const GET_CONFIG_URL = `${API_BASE_URL}devices/settings`;
-
-let apiToken = null;
 
 async function getApiToken() {
   return await keytar.getPassword(KEYTAR_SERVICE, API_TOKEN);
@@ -30,11 +29,12 @@ async function getLoggedInUser() {
 }
 
 async function saveDeviceId(deviceId) {
-    await keytar.setPassword(KEYTAR_SERVICE, DEVICE_ID, deviceId);
+    await keytar.setPassword(KEYTAR_SERVICE, DEVICE_ID, JSON.stringify(deviceId));
 }
 
 async function getDeviceId() {
-    await keytar.getPassword(KEYTAR_SERVICE, DEVICE_ID);
+    const deviceId = await keytar.getPassword(KEYTAR_SERVICE, DEVICE_ID);
+    return JSON.parse(deviceId);
 }
 
 async function saveApiToken(token) {
@@ -70,6 +70,34 @@ async function registerDevice(deviceId = machineIdSync(), deviceName = os.hostna
   return response.json();
 }
 
+async function updateDeviceCommandToSuccessful(deviceId, deviceCommandId) {  
+  const token = await getApiToken()
+  if (!token) throw new Error('API token missing. Cannot update device command.');
+  if (!deviceId) throw new Error('device id missing. Cannot update device command.');
+  if (!deviceCommandId) throw new Error('device command id missing. Cannot update device command.');
+
+  const payload = {
+    device_id: deviceId,
+    device_command_id: deviceCommandId,
+    status: "successful"
+  };
+  console.log(payload);
+
+  const response = await fetch(DEVICE_COMMAND_URL, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    console.log(`Device command update failed [${response.status}]: ${errorText}`);
+  }
+
+  return response.json();
+}
 
 async function fetchLoggedInUser() {
   const token = await getApiToken()
@@ -86,7 +114,7 @@ async function fetchLoggedInUser() {
 
 async function fetchPendingDeviceCommands() {
   const token = await getApiToken()
-  const deviceId = 2 //await getDeviceId()
+  const deviceId = await getDeviceId()
   console.log('deviceId', deviceId, `${DEVICE_COMMAND_URL}?device_id=${deviceId}`);
   
   if(!deviceId || !token){
@@ -109,12 +137,14 @@ async function fetchDeviceConfig(scholarId) {
 }
 
 async function processDeviceSettings(user) {
-  const roles = user?.data?.roles ?? [];
-  const scholarId = 45 // user?.data?.scholar?.id;
-
-  if(!Array.isArray(roles)){ // TODO: Replace with actual role check roles.includes('scholar')
+  const roles = user?.roles ?? [];
+  const scholarId = user?.scholar?.id;
+  console.log(roles);
+  
+  if(!Array.isArray(roles)){
     return false
   }
+console.log(scholarId);
 
   if(!scholarId){
     return false
@@ -125,13 +155,21 @@ async function processDeviceSettings(user) {
     return false
   }
   const usageSettings = scholarSettings.data.find(setting => setting.type == 'usage_period')
-
-  if(usageSettings.type === 'usage_period'){
-    apiManager.saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
+  const shutdownSettings = scholarSettings.data.find(setting => setting.type == 'lockdown')
+  console.log(usageSettings);
+  
+  if(usageSettings){
+        console.log("usage_period settings", usageSettings);
+        console.log(SCHEDULE_PATH);
+    await saveUsageHoursSettingsToJSONFile(usageSettings.value.from, usageSettings.value.to)
   }
 
-  if(usageSettings.type === 'shutdown'){
-    // make the kill button visible
+  if(shutdownSettings.value == true){
+    const win = getMainWindow();
+    showKillButtonNow(win);
+  }else {
+    const win = getMainWindow();
+    showKillButtonNow(win);
   }
 }
 
@@ -192,6 +230,7 @@ function calculateScheduledHours(startHour, endHour) {
 
 module.exports = {
   fetchPendingDeviceCommands,
+  updateDeviceCommandToSuccessful,
   getDeviceId,
   processDeviceSettings,
   fetchLoggedInUser,

@@ -1,7 +1,8 @@
 const schedule = require('node-schedule');
 const apiManager = require('./api');
-
-const DEFAULT_CRON = '* * * * * *'; // Every 2 minutes
+const {showKillButtonNow} = require('./killButtonManager')
+const {getMainWindow} = require('./windowManager')
+const DEFAULT_CRON = '*/1 * * * *'; // Every 2 minutes
 let configPollJob = null;
 
 /**
@@ -13,6 +14,19 @@ let configPollJob = null;
 async function startConfigPolling(cronExpression = DEFAULT_CRON) {
     console.log('Starting config polling with cron:', cronExpression);
     cancelConfigPolling(); // Ensure only one job runs at a time
+ 
+  configPollJob = schedule.scheduleJob(cronExpression, async () => {
+    try {
+       const token = await apiManager.getApiToken();
+      if (!token) {
+        console.warn('[ConfigPolling] No API token available. Polling skipped.');
+        return true;
+      }
+      await fetchDeviceCommands(); 
+    } catch (err) {
+      console.error('[ConfigPolling] Unexpected error:', err);
+    }
+  });
 
     configPollJob = schedule.scheduleJob(cronExpression, async () => {
         try {
@@ -50,25 +64,31 @@ function cancelConfigPolling() {
 /**
  * Handles a single config polling cycle.
  */
-async function handleConfigPolling() {
-    console.log("hello from handleConfigPolling");
-    // this should fetch the device commands and not the device settings
-    // the function that fetches the device settings should be called after the user logs in
-    const user = await apiManager.getLoggedInUser();
-    const roles = user?.data?.roles ?? [];
-    const scholarId = 45; // user?.data?.scholar?.id;
+async function fetchDeviceCommands() {
+  const pendingDeviceCommands = await apiManager.fetchPendingDeviceCommands();
+  console.log(pendingDeviceCommands);
+  
+  if(!pendingDeviceCommands || !pendingDeviceCommands.data){
+    return false
+  }
 
-    if (!Array.isArray(roles)) { // TODO: Replace with actual role check roles.includes('scholar')
-        console.warn("[ConfigPolling] Roles is not an array. Skipping.");
-        return false;
+   const fetchSettingCommand = pendingDeviceCommands.data.find(command => command.type == 'fetch_settings')
+   const shutdownCommand = pendingDeviceCommands.data.find(command => command.type == 'shutdown')
+   console.log('isTriggerFetchSettings', fetchSettingCommand);
+   
+    if(fetchSettingCommand){
+      const loggedInUser = await apiManager.getLoggedInUser()
+      await apiManager.processDeviceSettings(loggedInUser)
+      const deviceid = await apiManager.getDeviceId()      
+      await apiManager.updateDeviceCommandToSuccessful(deviceid,fetchSettingCommand.id)
     }
 
-    if (!scholarId) {
-        console.warn("[ConfigPolling] Scholar ID missing. Skipping.");
-        return false;
+    if(shutdownCommand){
+      const win = getMainWindow();
+      showKillButtonNow(win);
+      const deviceid = await apiManager.getDeviceId()
+      await apiManager.updateDeviceCommandToSuccessful(deviceid,shutdownCommand.id)      
     }
-
-    const scholarSettings = await apiManager.fetchDeviceConfig(scholarId);
 
     if (!scholarSettings || !Array.isArray(scholarSettings.data) || scholarSettings.data.length === 0) {
         console.warn("[ConfigPolling] No scholar settings returned.");
