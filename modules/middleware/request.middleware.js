@@ -1,7 +1,6 @@
 const { saveDeviceId, registerDevice, saveApiToken, saveLoggedInUser, fetchLoggedInUser, processDeviceSettings} = require('../api');
 const { getMainWindow } = require('../windowManager');
 const {showKillButtonNow} = require('../killButtonManager');
-const {fetchLoggedInUser, registerDevice, saveApiToken, saveLoggedInUser, saveDeviceId, processDeviceSettings} = require('../api');
 
 function setupRequestMonitoring(session) {
   session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {    

@@ -12,16 +12,17 @@ const {
   onTabCreated,
   onTabActivated,
   openExternal,
-  onShowKillButton,   // ✅ added from preload
-  onHideKillButton    // ✅ make sure it's imported
+  onShowKillButton,
+  onHideKillButton,
 } = window.electronAPI;
 
-let tabs = [];      
-let current = null; 
+let tabs = [];
+let current = null;
 let whitelist = [];
 
 const tabsDiv = document.getElementById('tabs');
 const urlInput = document.getElementById('url');
+const countdownEl = document.getElementById('countdown'); // For showing timer
 const btns = {
   back:    document.getElementById('back'),
   forward: document.getElementById('forward'),
@@ -34,7 +35,6 @@ const btns = {
   kill:    document.getElementById('kill')
 };
 
-// ✅ Hide Kill button by default until event comes from main
 if (btns.kill) btns.kill.style.display = 'none';
 
 function initTabEvents() {
@@ -237,15 +237,9 @@ async function syncWhitelist() {
     }
   };
 
-  // ✅ Listen for main process signal to reveal Kill button
-  onShowKillButton?.(() => {
-    if (btns.kill) btns.kill.style.display = 'inline-block';
-  });
+  onShowKillButton?.(() => { if (btns.kill) btns.kill.style.display = 'inline-block'; });
+  onHideKillButton?.(() => { if (btns.kill) btns.kill.style.display = 'none'; });
 
-  // ✅ Listen for main process signal to hide Kill button
-  onHideKillButton?.(() => {
-    if (btns.kill) btns.kill.style.display = 'none';
-  });
 
   urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') onGo(); });
 
@@ -253,11 +247,8 @@ async function syncWhitelist() {
   const homeId = await createTab(homeURL);
   tabs.push({ viewId: homeId, url: homeURL, title: getHostname(homeURL) });
   await selectTab(tabs[0]);
-})();  
+})();
 
-// 🚫 Disable Tab and Shift+Tab globally
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') {
-    e.preventDefault();
-  }
+  if (e.key === 'Tab') e.preventDefault();
 });

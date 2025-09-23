@@ -1,4 +1,5 @@
 const { exec } = require("child_process");
+const {bootScheduler} = require("./bootScheduler")
 
 const windowScheduler = {
     scheduleAppStartup(hour, minute, exePath) {
@@ -31,7 +32,7 @@ const windowScheduler = {
 
                 # Battery conditions fix
                 $definition.Settings.DisallowStartIfOnBatteries = $false
-                $definition.Settings.StopIfGoingOnBatteries = $false
+                $definition.Settings.StopIfGoingOnBatteries = $false    
 
                 # Run if the task was missed
                 $definition.Settings.StartWhenAvailable = $true
@@ -57,7 +58,22 @@ const windowScheduler = {
                 callback(null, "✅ Task created and patched (interactive + battery fix).");
             });
         });
-    }
+    },
+    
+    removeStartupTask() {
+        const taskName = "XplorerLockdown";
+        const cmd = `SCHTASKS /Delete /F /TN "${taskName}"`;
+
+        exec(cmd, (error, stdout, stderr) => {
+            if (error) {
+                console.error("Error removing startup task:", error);
+                return;
+            }
+            if (stderr) console.error("Remove stderr:", stderr);
+            if (stdout) console.log("Removed scheduled task:", stdout);
+        });
+    },
+
 };
 
 module.exports = { windowScheduler };

@@ -28,20 +28,6 @@ async function startConfigPolling(cronExpression = DEFAULT_CRON) {
     }
   });
 
-    configPollJob = schedule.scheduleJob(cronExpression, async () => {
-        try {
-            const token = await apiManager.getApiToken();
-            if (!token) {
-                console.warn('[ConfigPolling] No API token available. Polling skipped.');
-                return true;
-            }
-
-            await handleConfigPolling();
-        } catch (err) {
-            console.error('[ConfigPolling] Unexpected error:', err);
-        }
-    });
-
     console.log(`[ConfigPolling] Job started with CRON: ${cronExpression}`);
 }
 

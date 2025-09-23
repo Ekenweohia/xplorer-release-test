@@ -1,26 +1,28 @@
-const { app, BrowserWindow, session, Menu, ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
+const { app, BrowserWindow, session, Menu, ipcMain } = require("electron");
+const path = require("path");
+const fs = require("fs");
+
 
 // Set custom userData path
-const userDataPath = path.join(process.env.APPDATA || process.env.HOME || process.env.USERPROFILE, 'XplorerLockdownData');
-app.setPath('userData', userDataPath);
+const userDataPath = path.join(
+    process.env.APPDATA || process.env.HOME || process.env.USERPROFILE,
+    "XplorerLockdownData"
+);
+app.setPath("userData", userDataPath);
 
 // Modules
-const { initializeModules } = require('./modules');
-const { startConfigPolling } = require('./modules/cron');
-const { setMainWindow } = require('./modules/windowManager');
-
-
-initializeModules();
-const tabManager = require('./modules/tabmanager');
-const securityManager = require('./modules/securitymanager');
-const { scheduler } = require('./modules/scheduler');
-const requestMiddleware = require('./modules/middleware/request.middleware');
-require('./modules/IPChandlers')(ipcMain);
-
-// Watchdog scheduler
-const { watchdog_schedule } = require('./modules/scheduler/watchdogScheduler');
+const { initializeModules } = require("./modules");
+const { startConfigPolling } = require("./modules/cron");
+const { setMainWindow } = require("./modules/windowManager");
+const tabManager = require("./modules/tabmanager");
+const securityManager = require("./modules/securitymanager");
+const { startCountdown } = require("./modules/countdown"); // ✅ Import countdown function
+const { scheduler } = require("./modules/scheduler"); // ✅ unified scheduler
+// REMOVE require("./modules/countdown") here from main process
+const requestMiddleware = require("./modules/middleware/request.middleware");
+require("./modules/IPChandlers")(ipcMain);
+const {bootScheduler} = require("./modules/scheduler/bootScheduler"); // Import bootScheduler
+const {schedulerUtil} = require("./modules/scheduler/schedulerutil");
 
 let win;
 
@@ -30,31 +32,35 @@ initializeModules();
 // Block system and app keys
 function blockAppKeys(win) {
     const blockedKeys = [
-        { key: 'Escape' },
-        { key: 'Delete' },
-        { key: 'w', ctrl: true },
-        { key: 'F4', alt: true },
-        { key: 'F4', ctrl: true },
-        { key: 'q', ctrl: true },
-        { key: 'q', meta: true },
-        { key: 'w', meta: true },
-        { key: 'h', meta: true },
-        { key: 'm', meta: true }
+        { key: "Escape" },
+        { key: "Delete" },
+        { key: "w", ctrl: true },
+        { key: "F4", alt: true },
+        { key: "F4", ctrl: true },
+        { key: "q", ctrl: true },
+        { key: "q", meta: true },
+        { key: "w", meta: true },
+        { key: "h", meta: true },
+        { key: "m", meta: true }
     ];
 
-    win.webContents.on('before-input-event', (event, input) => {
+    win.webContents.on("before-input-event", (event, input) => {
         for (const k of blockedKeys) {
-            let match = input.key.toLowerCase() === (k.key || '').toLowerCase();
+            let match = input.key.toLowerCase() === (k.key || "").toLowerCase();
             if (!match) continue;
-            if ((k.ctrl && !input.control) ||
+            if (
+                (k.ctrl && !input.control) ||
                 (k.alt && !input.alt) ||
                 (k.shift && !input.shift) ||
-                (k.meta && !input.meta)) {
+                (k.meta && !input.meta)
+            ) {
                 match = false;
             }
             if (match) {
                 event.preventDefault();
-                console.log(`Blocked key: ${input.key} | ctrl:${input.control} alt:${input.alt} shift:${input.shift} meta:${input.meta}`);
+                console.log(
+                    `Blocked key: ${input.key} | ctrl:${input.control} alt:${input.alt} shift:${input.shift} meta:${input.meta}`
+                );
                 break;
             }
         }
@@ -65,18 +71,18 @@ function blockAppKeys(win) {
 async function createWindow() {
     win = new BrowserWindow({
         fullscreen: true,
-        kiosk: false,
-        alwaysOnTop: false,
+        kiosk: true,
+        alwaysOnTop: true,
         frame: false,
-        skipTaskbar: false,
-        autoHideMenuBar: false,
+        skipTaskbar: true,
+        autoHideMenuBar: true,
         closable: false,
-        show: false,
+        show: true,
         minimizable: false,
         maximizable: true,
         movable: false,
         webPreferences: {
-            preload: path.join(__dirname, 'preload.js'),
+            preload: path.join(__dirname, "preload.js"),
             contextIsolation: true,
             sandbox: true,
             nodeIntegration: false
@@ -85,14 +91,16 @@ async function createWindow() {
 
     win.setMaxListeners(20);
     securityManager.setupWebRequestHandling(session);
-    win.loadFile('index.html');
+    win.loadFile("index.html");
 
-    win.once('ready-to-show', () => {
+    win.once("ready-to-show", () => {
         tabManager.initialize(win);
         setMainWindow(win);
         blockAppKeys(win);
         win.show();
         win.focus();
+
+        
     });
 
     setupApplicationMenu();
@@ -103,64 +111,79 @@ async function createWindow() {
 // Application menu
 function setupApplicationMenu() {
     const menu = Menu.buildFromTemplate([
-        { label: 'File', submenu: [
-            { label: 'New Tab', accelerator: 'Ctrl+T', click() { win.webContents.send('menu-new-tab'); } },
-            { label: 'Reload', accelerator: 'Ctrl+R', click() { win.webContents.send('menu-reload'); } },
-            { role: 'quit' }
-        ] },
-        { label: 'View', submenu: [
-            { role: 'toggledevtools' },
-            { type: 'separator' },
-            { role: 'zoomin' },
-            { role: 'zoomout' },
-            { role: 'resetzoom' }
-        ] },
-        { label: 'Edit', submenu: [
-            { role: 'undo' },
-            { role: 'redo' },
-            { type: 'separator' },
-            { role: 'cut' },
-            { role: 'copy' },
-            { role: 'paste' },
-            { role: 'selectall' }
-        ] }
+        {
+            label: "File",
+            submenu: [
+                {
+                    label: "New Tab",
+                    accelerator: "Ctrl+T",
+                    click() {
+                        win.webContents.send("menu-new-tab");
+                    }
+                },
+                {
+                    label: "Reload",
+                    accelerator: "Ctrl+R",
+                    click() {
+                        win.webContents.send("menu-reload");
+                    }
+                },
+                { role: "quit" }
+            ]
+        },
+        {
+            label: "View",
+            submenu: [
+                { role: "toggledevtools" },
+                { type: "separator" },
+                { role: "zoomin" },
+                { role: "zoomout" },
+                { role: "resetzoom" }
+            ]
+        },
+        {
+            label: "Edit",
+            submenu: [
+                { role: "undo" },
+                { role: "redo" },
+                { type: "separator" },
+                { role: "cut" },
+                { role: "copy" },
+                { role: "paste" },
+                { role: "selectall" }
+            ]
+        }
     ]);
     Menu.setApplicationMenu(menu);
 }
 
+// Placeholder cleanup (replace with your real restrictions cleanup)
+async function cleanupRestrictions() {
+    console.log("🧹 Cleaning up restrictions...");
+    return Promise.resolve();
+}
+
 // App ready
 app.whenReady().then(async () => {
-    // Schedule watchdog task on any Windows PC
-    const folderName = "XplorerLockdown";
-    const exeName = "xplorer_watchdog.exe"; // <-- Correct executable
-    const taskName = "XplorerLockdownAutoStart";
-
-    const exePath = `C:\\Program Files (x86)\\${folderName}\\${exeName}`;
-    if (!fs.existsSync(exePath)) {
-        console.warn(`⚠️ Executable not found: ${exePath}`);
-    } else {
-        console.log(`🟢 Scheduling watchdog task for exe: ${exePath}`);
-        try {
-            watchdog_schedule.scheduleTask(folderName, exeName, taskName);
-            console.log("✅ Watchdog task scheduled successfully.");
-        } catch (err) {
-            console.error("❌ Failed to schedule watchdog task:", err);
-        }
-    }
-
     await createWindow();
 
-    app.on('activate', async () => {
+    app.on("activate", async () => {
         if (!BrowserWindow.getAllWindows().length) await createWindow();
     });
 
-    // Optional: Scheduler for app startup
-    scheduler.appStartup("09", "15", () => {
-        if (win) {
-            win.show();
-            win.focus();
+    // ✅ Scheduler integration
+    const appPath = schedulerUtil.getAppPath();
+    scheduler.appStartup("11", "41", async (err, result) => {
+            if (err) {
+                console.error("❌ Scheduler error:", err.message);
+            } else {
+                console.log("✅ Scheduler result:", result);
+            }
         }
-    });
+    ); 
+    bootScheduler.scheduleOnBoot(appPath)
+    startCountdown(win, new Date().toISOString(), new Date(Date.now() + 10000).toISOString() );
+    
 });
 
 // Handle app exit
