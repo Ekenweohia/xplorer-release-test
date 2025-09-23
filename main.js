@@ -23,6 +23,7 @@ const requestMiddleware = require("./modules/middleware/request.middleware");
 require("./modules/IPChandlers")(ipcMain);
 const {bootScheduler} = require("./modules/scheduler/bootScheduler"); // Import bootScheduler
 const {schedulerUtil} = require("./modules/scheduler/schedulerutil");
+const { execPath } = require("process");
 
 let win;
 
@@ -181,7 +182,7 @@ app.whenReady().then(async () => {
             }
         }
     ); 
-    bootScheduler.scheduleOnBoot(appPath)
+    bootScheduler.scheduleOnBoot(execPath)
     startCountdown(win, new Date().toISOString(), new Date(Date.now() + 10000).toISOString() );
     
 });
