@@ -41,7 +41,7 @@ async function saveApiToken(token) {
 async function saveLoggedInUser(user) {  
     await keytar.setPassword(KEYTAR_SERVICE, LOGGED_IN_USER , JSON.stringify(user));
 }
-async function registerDevice(deviceId = machineIdSync(), deviceName = os.hostname()) {  
+async function registerDevice(deviceId = machineIdSync(), deviceName = os.hostname()) {
   const token = await getApiToken()
   if (!token) throw new Error('API token missing. Cannot register device.');
   const payload = {
@@ -55,6 +55,7 @@ async function registerDevice(deviceId = machineIdSync(), deviceName = os.hostna
       'Authorization': `Bearer ${token}`
     },
     body: JSON.stringify(payload)
+    
   });
   if (!response.ok) {
     console.log(`Device registration failed [${response.status}]: ${errorText}`);
@@ -71,7 +72,6 @@ async function updateDeviceCommandToSuccessful(deviceId, deviceCommandId) {
     device_command_id: deviceCommandId,
     status: "successful"
   };
-  console.log(payload);
   const response = await fetch(DEVICE_COMMAND_URL, {
     method: 'PUT',
     headers: {
@@ -87,7 +87,6 @@ async function updateDeviceCommandToSuccessful(deviceId, deviceCommandId) {
 }
 async function fetchLoggedInUser() {
   const token = await getApiToken()
-  console.log(token);
   
   const response = await fetch(LOGGEDIN_USER_URL, {
     method: 'GET',
@@ -98,7 +97,6 @@ async function fetchLoggedInUser() {
 async function fetchPendingDeviceCommands() {
   const token = await getApiToken()
   const deviceId = await getDeviceId()
-  console.log('deviceId', deviceId, `${DEVICE_COMMAND_URL}?device_id=${deviceId}`);
   
   if(!deviceId || !token){
     return false
@@ -119,12 +117,10 @@ async function fetchDeviceConfig(scholarId) {
 async function processDeviceSettings(user) {
   const roles = user?.roles ?? [];
   const scholarId = user?.scholar?.id;
-  console.log(roles);
   
   if(!Array.isArray(roles)){
     return false
   }
-console.log(scholarId);
   if(!scholarId){
     return false
   }
@@ -134,14 +130,10 @@ console.log(scholarId);
   }
   const usageSettings = scholarSettings.data.find(setting => setting.type == 'usage_period')
   const shutdownSettings = scholarSettings.data.find(setting => setting.type == 'lockdown')
-  console.log(usageSettings);
   
   if(usageSettings){
-    console.log("usage_period settings2", usageSettings);
-      console.log("Starting countdown", usageSettings.value.from, usageSettings.value.to);
     const win = getMainWindow()
     const schedulerStartTime = usageSettings.value.from.toString()
-    console.log(schedulerStartTime, "schedulerStartTime");
         scheduler.appStartup(schedulerStartTime, "00"); 
 
     startCountdown(win, usageSettings.value.from, usageSettings.value.to ); 
@@ -155,11 +147,9 @@ console.log(scholarId);
 }
 
 async function updateUsagePeriodConfig(newStart, newEnd) {
-  console.log("Updating usage hours to:", { newStart, newEnd });
   try {
     // Read current file
     const currentSetting = await fetchUsageHoursSettingFromFile()    
-    console.log("Current JSON:", currentSetting);
 
     const newConfigData = {
       startTime: newStart,
@@ -167,29 +157,24 @@ async function updateUsagePeriodConfig(newStart, newEnd) {
     }
     // Write back to file
     await fs.writeFile(SCHEDULE_PATH, JSON.stringify(newConfigData, null, 2), "utf-8");
-    console.log("Updated JSON:", currentSetting);
   } catch (err) {
     console.error("Error updating file:", err);
   }
 }
 
 async function updateUsageTimeConfig(usedTime) {
-  console.log("Updating usage hours to:", usedTime);
   try {
     // Read current file
     const currentSetting = await fetchUsageHoursSettingFromFile()
-    console.log(currentSetting);
 
     const newConfigData = {
       startTime: currentSetting.startTime,
       endTime: currentSetting.endTime,
       usedTime
     }
-    console.log(newConfigData);
     
     // Write back to file
     await fs.writeFile(SCHEDULE_PATH, JSON.stringify(newConfigData, null, 2), "utf-8");
-    console.log("Updated JSON:", currentSetting);
   } catch (err) {
     console.error("Error updating file:", err);
   }
@@ -198,9 +183,7 @@ async function updateUsageTimeConfig(usedTime) {
 async function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
   console.log(SCHEDULE_PATH);
   
-  console.log("Saving usage hours to file:", { startHour, endHour });
   await createUsageHoursFile()
-  console.log("usage hours cheated");
   await updateUsagePeriodConfig(startHour, endHour)
 }
 
@@ -223,7 +206,6 @@ async function createUsageHoursFile() {
     } catch {
       // If it doesn't exist, create it with an empty object
       await fs.writeFile(SCHEDULE_PATH, JSON.stringify({}, null, 2), 'utf8');
-      console.log('Created new usage hours file at:', SCHEDULE_PATH);
     }
   } catch (err) {
     console.error('Error occurred while creating schedule file:', err);

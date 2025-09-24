@@ -2,7 +2,7 @@ const schedule = require('node-schedule');
 const apiManager = require('./api');
 const {showKillButtonNow} = require('./killButtonManager')
 const {getMainWindow} = require('./windowManager')
-const DEFAULT_CRON = '*/1 * * * *'; // Every 2 minutes
+const DEFAULT_CRON = '*/25 * * * *'; // Every 2 minutes
 let configPollJob = null;
 
 /**
@@ -28,7 +28,6 @@ async function startConfigPolling(cronExpression = DEFAULT_CRON) {
     }
   });
 
-    console.log(`[ConfigPolling] Job started with CRON: ${cronExpression}`);
 }
 
 /**
@@ -52,7 +51,6 @@ function cancelConfigPolling() {
  */
 async function fetchDeviceCommands() {
   const pendingDeviceCommands = await apiManager.fetchPendingDeviceCommands();
-  console.log(pendingDeviceCommands);
   
   if(!pendingDeviceCommands || !pendingDeviceCommands.data){
     return false
@@ -65,7 +63,10 @@ async function fetchDeviceCommands() {
       const loggedInUser = await apiManager.getLoggedInUser()
       await apiManager.processDeviceSettings(loggedInUser)
       const deviceid = await apiManager.getDeviceId()
-      const roles = loggedInUser?.data?.roles ?? [];
+      const roles = loggedInUser?.roles ?? [];
+      
+    
+      
       if(!roles.length || roles.length <= 0){
         return false
       }

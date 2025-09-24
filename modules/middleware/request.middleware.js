@@ -1,13 +1,16 @@
 const { saveDeviceId, registerDevice, saveApiToken, saveLoggedInUser, fetchLoggedInUser, processDeviceSettings} = require('../api');
 const { getMainWindow } = require('../windowManager');
-const {showKillButtonNow} = require('../killButtonManager');
+const {showKillButtonNow, hideKillButtonNow} = require('../killButtonManager');
 
 function setupRequestMonitoring(session) {
   session.defaultSession.webRequest.onBeforeSendHeaders(async(details, callback) => {    
     try {
+      const win = getMainWindow();
       const url = new URL(details.url);
+      const method = details.method
       const isApiHost = /(^|\.)sparkbridges\.com$/i.test(url.host);
-      if (isApiHost && /\/api\/v1\/users\/me$/i.test(url.pathname)) {
+      if (isApiHost && /\/api\/v1\/users\/me$/i.test(url.pathname) && method == "GET") {
+
          // Normalize header keys to case-insensitive lookup
         const headers = details.requestHeaders || {};
         const headerKey = Object.keys(headers).find(k => k.toLowerCase() === 'authorization');
@@ -15,16 +18,13 @@ function setupRequestMonitoring(session) {
         if (authHeader && typeof authHeader === 'string') {
           const parts = authHeader.split(' ');
           const token = parts.length === 2 ? parts[1] : undefined;
-          console.log(token);
           
           if (token) {
-            const win = getMainWindow();
-            await saveApiToken(token);
-            
-           const loggedInUser = await fetchLoggedInUser();                                 
+            await saveApiToken(token);            
+           const loggedInUser = await fetchLoggedInUser();                                            
            await saveLoggedInUser(loggedInUser.data)  
                     
-           const device = await registerDevice()
+           const device = await registerDevice()           
            
            await saveDeviceId(device.data)
            const roles = loggedInUser?.data?.roles ?? [];
@@ -42,6 +42,9 @@ function setupRequestMonitoring(session) {
            
           }
         }
+      }
+      if (isApiHost && /\/api\/v1\/auth\/logout$/i.test(url.pathname)) {
+        hideKillButtonNow(win);            
       }
     } catch (err) {
       // swallow
