@@ -60,13 +60,19 @@ async function fetchDeviceCommands() {
 
    const fetchSettingCommand = pendingDeviceCommands.data.find(command => command.type == 'fetch_settings')
    const shutdownCommand = pendingDeviceCommands.data.find(command => command.type == 'shutdown')
-   console.log('isTriggerFetchSettings', fetchSettingCommand);
    
     if(fetchSettingCommand){
       const loggedInUser = await apiManager.getLoggedInUser()
       await apiManager.processDeviceSettings(loggedInUser)
-      const deviceid = await apiManager.getDeviceId()      
-      await apiManager.updateDeviceCommandToSuccessful(deviceid,fetchSettingCommand.id)
+      const deviceid = await apiManager.getDeviceId()
+      const roles = loggedInUser?.data?.roles ?? [];
+      if(!roles.length || roles.length <= 0){
+        return false
+      }
+      if(roles.includes('scholar')){
+        await apiManager.updateDeviceCommandToSuccessful(deviceid,fetchSettingCommand.id)
+      }
+      
     }
 
     if(shutdownCommand){

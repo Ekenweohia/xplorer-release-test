@@ -13,6 +13,8 @@ const scheduler = {
      * @param {string} minute - Minute ("00"–"59")
      */
     appStartup(hour, minute) {
+        console.log("scheduler.appStartup called with:", { hour, minute });
+        
         const platform = os.platform();
         const appPath = schedulerUtil.getAppPath();
         console.log("Scheduling daily startup:", { platform, hour, minute, appPath });

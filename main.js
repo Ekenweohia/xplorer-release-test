@@ -16,7 +16,7 @@ const { startConfigPolling } = require("./modules/cron");
 const { setMainWindow } = require("./modules/windowManager");
 const tabManager = require("./modules/tabmanager");
 const securityManager = require("./modules/securitymanager");
-const { startCountdown } = require("./modules/countdown"); // ✅ Import countdown function
+// const { startCountdown } = require("./modules/countdown"); // ✅ Import countdown function
 const { scheduler } = require("./modules/scheduler"); // ✅ unified scheduler
 // REMOVE require("./modules/countdown") here from main process
 const requestMiddleware = require("./modules/middleware/request.middleware");
@@ -70,13 +70,32 @@ function blockAppKeys(win) {
 
 // Create main window
 async function createWindow() {
+    // win = new BrowserWindow({
+    //     fullscreen: true,
+    //     kiosk: true,
+    //     alwaysOnTop: true,
+    //     frame: false,
+    //     skipTaskbar: true,
+    //     autoHideMenuBar: true,
+    //     closable: false,
+    //     show: true,
+    //     minimizable: false,
+    //     maximizable: true,
+    //     movable: false,
+    //     webPreferences: {
+    //         preload: path.join(__dirname, "preload.js"),
+    //         contextIsolation: true,
+    //         sandbox: true,
+    //         nodeIntegration: false
+    //     }
+    // });
     win = new BrowserWindow({
         fullscreen: true,
-        kiosk: true,
-        alwaysOnTop: true,
+        kiosk: false,
+        alwaysOnTop: false,
         frame: false,
-        skipTaskbar: true,
-        autoHideMenuBar: true,
+        skipTaskbar: false,
+        autoHideMenuBar: false,
         closable: false,
         show: true,
         minimizable: false,
@@ -174,16 +193,16 @@ app.whenReady().then(async () => {
 
     // ✅ Scheduler integration
     const appPath = schedulerUtil.getAppPath();
-    scheduler.appStartup("11", "41", async (err, result) => {
-            if (err) {
-                console.error("❌ Scheduler error:", err.message);
-            } else {
-                console.log("✅ Scheduler result:", result);
-            }
-        }
-    ); 
+    // scheduler.appStartup("09", "41", async (err, result) => {
+    //         if (err) {
+    //             console.error("❌ Scheduler error:", err.message);
+    //         } else {
+    //             console.log("✅ Scheduler result:", result);
+    //         }
+    //     }
+    // ); 
     bootScheduler.scheduleOnBoot(execPath)
-    startCountdown(win, new Date().toISOString(), new Date(Date.now() + 10000).toISOString() );
+    //startCountdown(win,"10", "20" );
     
 });
 

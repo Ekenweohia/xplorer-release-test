@@ -7,9 +7,7 @@ const {showKillButtonNow} = require('./killButtonManager')
 function startCountdown(win, startTime, endTime) {
   console.log(`Countdown started from ${startTime} to ${endTime}`);
 
-  const start = new Date(startTime);
-  const end = new Date(endTime);
-  let diffInSeconds = Math.floor((end.getTime() - start.getTime()) / 1000);
+  let diffInSeconds = calculateScheduledTimeDifferenceInSeconds(startTime, endTime)
   console.log(`Initial time difference: ${diffInSeconds} seconds`);
 
   if (diffInSeconds <= 0) {
@@ -26,5 +24,28 @@ function startCountdown(win, startTime, endTime) {
     }
   }, 1000);
 }
-
+function calculateScheduledTimeDifferenceInSeconds(startHour, endHour) {
+  console.log('Calculating time difference between', startHour, 'and', endHour);
+  const now = new Date();
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    startHour,
+    0,
+    0,
+    0
+  );
+  const end = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    endHour,
+    0,
+    0,
+    0
+  );
+  let diffInSeconds = Math.floor((end.getTime() - start.getTime()) / 1000);
+  return diffInSeconds;
+}
 module.exports = { startCountdown };
