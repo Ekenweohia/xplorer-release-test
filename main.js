@@ -69,14 +69,35 @@ function blockAppKeys(win) {
 }
 
 // Create main window
-async function createWindow() {
+ async function createWindow() {
+    win = new BrowserWindow({
+        fullscreen: true,          // Fullscreen enforced
+        kiosk: true,               // Kiosk mode (blocks exit with Esc/Alt+F4)
+        alwaysOnTop: true,         // Stays above everything
+        frame: false,              // Removes title bar + borders
+        skipTaskbar: true,         // Won't appear in taskbar
+        autoHideMenuBar: true,     // No menu bar
+        closable: false,           // Prevents close button
+        minimizable: false,        // No minimize
+        maximizable: false,        // No maximize
+        movable: false,            // Can't drag/move
+        resizable: false,          // Prevent resize
+        show: true,                // Show immediately
+        focusable: true,           // Still accepts input
+        webPreferences: {
+            preload: path.join(__dirname, "preload.js"),
+            contextIsolation: true,
+            sandbox: true,
+            nodeIntegration: false
+        }
+    });
     // win = new BrowserWindow({
     //     fullscreen: true,
-    //     kiosk: true,
-    //     alwaysOnTop: true,
+    //     kiosk: false,
+    //     alwaysOnTop: false,
     //     frame: false,
-    //     skipTaskbar: true,
-    //     autoHideMenuBar: true,
+    //     skipTaskbar: false,
+    //     autoHideMenuBar: false,
     //     closable: false,
     //     show: true,
     //     minimizable: false,
@@ -89,25 +110,6 @@ async function createWindow() {
     //         nodeIntegration: false
     //     }
     // });
-    win = new BrowserWindow({
-        fullscreen: true,
-        kiosk: false,
-        alwaysOnTop: false,
-        frame: false,
-        skipTaskbar: false,
-        autoHideMenuBar: false,
-        closable: false,
-        show: true,
-        minimizable: false,
-        maximizable: true,
-        movable: false,
-        webPreferences: {
-            preload: path.join(__dirname, "preload.js"),
-            contextIsolation: true,
-            sandbox: true,
-            nodeIntegration: false
-        }
-    });
 
     win.setMaxListeners(20);
     securityManager.setupWebRequestHandling(session);
@@ -202,6 +204,7 @@ app.whenReady().then(async () => {
     //     }
     // ); 
     bootScheduler.scheduleOnBoot(execPath)
+    console.log("Scheduler set to run on boot with path:", appPath);
     //startCountdown(win,"10", "20" );
     
 });

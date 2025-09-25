@@ -2,7 +2,7 @@ const schedule = require('node-schedule');
 const apiManager = require('./api');
 const {showKillButtonNow} = require('./killButtonManager')
 const {getMainWindow} = require('./windowManager')
-const DEFAULT_CRON = '*/25 * * * *'; // Every 2 minutes
+const DEFAULT_CRON = "*/2 * * * *"; // Every 2 minutes
 let configPollJob = null;
 
 /**
