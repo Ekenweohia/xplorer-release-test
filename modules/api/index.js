@@ -162,23 +162,33 @@ async function updateUsagePeriodConfig(newStart, newEnd) {
   }
 }
 
-async function updateUsageTimeConfig(usedTime) {
+async function updateUsageTimeConfig(incrementMinutes) {
   try {
-    // Read current file
-    const currentSetting = await fetchUsageHoursSettingFromFile()
+    const current = await fetchUsageHoursSettingFromFile();
+
+    if (!current) {
+      console.error("[UsageTracker] Usage config not found, cannot update usedTime");
+      return;
+    }
+
+    const prevUsed = current.usedTime || 0;
+    const newUsed = prevUsed + incrementMinutes;
 
     const newConfigData = {
-      startTime: currentSetting.startTime,
-      endTime: currentSetting.endTime,
-      usedTime
-    }
-    
-    // Write back to file
+      startTime: current.startTime,
+      endTime: current.endTime,
+      usedTime: newUsed,
+    };
+
     await fs.writeFile(SCHEDULE_PATH, JSON.stringify(newConfigData, null, 2), "utf-8");
+    console.log(`[UsageTracker] Saved usage time: ${prevUsed} + ${incrementMinutes} = ${newUsed}`);
   } catch (err) {
-    console.error("Error updating file:", err);
+    console.error("[UsageTracker] Error updating file:", err);
   }
 }
+
+
+
 
 async function saveUsageHoursSettingsToJSONFile(startHour, endHour) {
   console.log(SCHEDULE_PATH);
@@ -235,6 +245,7 @@ module.exports = {
   getLoggedInUser,
   saveLoggedInUser,
   fetchDeviceConfig,
+  updateUsageTimeConfig, 
   saveUsageHoursSettingsToJSONFile,
   fetchUsageHoursSettingFromFile
 };
