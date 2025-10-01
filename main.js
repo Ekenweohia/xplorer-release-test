@@ -3,14 +3,18 @@ const path = require("path");
 const fs = require("fs");
 const { exec } = require("child_process");
 const os = require("os");
+const { autoUpdater } = require("electron-updater");
 
+// ✅ Added electron-log
+const log = require("electron-log");
+autoUpdater.logger = log;
+autoUpdater.logger.transports.file.level = "info";
 
 const userDataPath = path.join(
   process.env.APPDATA || process.env.HOME || process.env.USERPROFILE,
   "XplorerLockdownData"
 );
 app.setPath("userData", userDataPath);
-
 
 const { initializeModules } = require("./modules");
 const { startConfigPolling } = require("./modules/cron");
@@ -26,17 +30,17 @@ const { execPath } = require("process");
 const { startUsageTracking } = require("./modules/usage_trackcron");
 
 let win;
+let allowQuit = false; // ✅ allow quitting only for updater
 
 initializeModules();
-
 
 function killExplorer() {
   exec("taskkill /F /IM explorer.exe", (err, stdout, stderr) => {
     if (err) {
-      if (stderr.includes("not found")) {
+      if (stderr && stderr.includes("not found")) {
         console.log("Explorer.exe already stopped.");
       } else {
-        console.error("Failed to kill Explorer:", stderr);
+        console.error("Failed to kill Explorer:", stderr || err);
       }
       return;
     }
@@ -54,6 +58,13 @@ function restartExplorer() {
   });
 }
 
+function safeRestartExplorer() {
+  try {
+    restartExplorer();
+  } catch (e) {
+    console.error("safeRestartExplorer error:", e);
+  }
+}
 
 function blockAppKeys(win) {
   const blockedKeys = [
@@ -71,7 +82,7 @@ function blockAppKeys(win) {
 
   win.webContents.on("before-input-event", (event, input) => {
     for (const k of blockedKeys) {
-      let match = input.key.toLowerCase() === (k.key || "").toLowerCase();
+      let match = (input.key || "").toLowerCase() === (k.key || "").toLowerCase();
       if (!match) continue;
       if (
         (k.ctrl && !input.control) ||
@@ -127,8 +138,9 @@ async function createWindow() {
     win.show();
     win.focus();
 
-    
+    // Lockdown behavior: kill Explorer and check for updates
     killExplorer();
+    autoUpdater.checkForUpdatesAndNotify();
   });
 
   setupApplicationMenu();
@@ -136,6 +148,54 @@ async function createWindow() {
   await startConfigPolling();
   await startUsageTracking();
 }
+
+// ✅ Auto-updater events
+autoUpdater.on("checking-for-update", () => {
+  console.log("🔍 Checking for update...");
+});
+
+autoUpdater.on("update-available", () => {
+  if (win) win.webContents.send("message", "updates available. Downloading....");
+  console.log("update available Downloading......");
+});
+
+autoUpdater.on("update-not-available", () => {
+  console.log("No updates available");
+});
+
+autoUpdater.on("update-downloaded", () => {
+  if (win) win.webContents.send("message", "Update downloaded. Installing...");
+  console.log("Update downloaded. Installing...");
+  allowQuit = true; // ✅ let updater close app
+  setTimeout(() => {
+    try {
+      // ✅ Silent install, don’t force reopen
+      autoUpdater.quitAndInstall(true, false);
+    } catch (err) {
+      console.error("quitAndInstall error:", err);
+      allowQuit = true;
+      safeRestartExplorer();
+      process.exit(0);
+    }
+  }, 300);
+});
+
+autoUpdater.on("error", (err) => {
+  console.error("Update error:", err);
+});
+
+// ✅ Added download-progress listener
+autoUpdater.on("download-progress", (progress) => {
+  const percent = Math.round(progress.percent);
+  console.log(`Download progress: ${percent}% (${progress.transferred}/${progress.total})`);
+  if (win) {
+    win.webContents.send("update-progress", {
+      percent,
+      transferred: progress.transferred,
+      total: progress.total,
+    });
+  }
+});
 
 // ✅ Application menu
 function setupApplicationMenu() {
@@ -197,43 +257,79 @@ app.whenReady().then(async () => {
   const appPath = schedulerUtil.getAppPath();
   bootScheduler.scheduleOnBoot(execPath);
   console.log("Scheduler set to run on boot with path:", appPath);
+
+  // ✅ Periodic hourly checks
+  setInterval(() => {
+    autoUpdater
+      .checkForUpdatesAndNotify()
+      .catch((e) => console.error("update check failed", e));
+  }, 1000 * 60 * 60);
 });
 
-// ✅ Always restore Explorer on exit/crash
-app.on("will-quit", () => restartExplorer());
-app.on("before-quit", () => restartExplorer());
-app.on("quit", () => restartExplorer());
-process.on("exit", () => restartExplorer());
-process.on("SIGINT", () => {
-  restartExplorer();
-  process.exit(0);
+// Always restore Explorer on exit/crash
+app.on("will-quit", () => {
+  safeRestartExplorer();
 });
-process.on("SIGTERM", () => {
-  restartExplorer();
-  process.exit(0);
+app.on("quit", () => {
+  safeRestartExplorer();
 });
+process.on("exit", () => {
+  safeRestartExplorer();
+});
+
+// handle uncaught exceptions
 process.on("uncaughtException", (err) => {
   console.error("❌ Uncaught exception:", err);
-  restartExplorer();
+  safeRestartExplorer();
   process.exit(1);
 });
 
-// ✅ Prevent forced quit/close
+// Windows-specific SIGINT
+if (process.platform === "win32") {
+  try {
+    const rl = require("readline").createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    rl.on("SIGINT", () => {
+      console.log("⚠️ Caught Ctrl+C on Windows");
+      safeRestartExplorer();
+      process.exit(0);
+    });
+  } catch (e) {
+    console.warn("readline SIGINT hookup failed:", e);
+  }
+} else {
+  process.on("SIGINT", () => {
+    console.log("⚠️ SIGINT received");
+    safeRestartExplorer();
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    console.log("⚠️ SIGTERM received");
+    safeRestartExplorer();
+    process.exit(0);
+  });
+}
+
+// Prevent forced quit/close
 app.on("before-quit", (event) => {
-  event.preventDefault();
-  console.log("⛔ Quit prevented");
+  if (!allowQuit) {
+    event.preventDefault();
+    console.log("⛔ Quit prevented");
+  }
 });
+
 app.on("window-all-closed", (event) => {
   event.preventDefault();
   console.log("⛔ Closing all windows prevented");
 });
-app.on("browser-window-close", (event) => {
-  event.preventDefault();
-  console.log("⛔ Window close prevented");
-});
+
 app.on("browser-window-created", (_, window) => {
   window.on("close", (event) => {
-    event.preventDefault();
-    console.log("⛔ Forced close prevented");
+    if (!allowQuit) {
+      event.preventDefault();
+      console.log("⛔ Forced close prevented");
+    }
   });
 });

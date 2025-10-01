@@ -8,8 +8,8 @@
   --blue-light:   #E1F5FE;
   --blue-mid:     #81D4FA;
   --blue-dark:    #29B6F6;
-  --yellow:       #FFCA28;
-  --yellow-dark:  #FFB300;
+  --yellow:       #181408;
+  --yellow-dark:  #080808;
   --gray-light:   #F5F7FA;
   --gray-med:     #CFD8DC;
   --text-dark:    #263238;
@@ -145,4 +145,3 @@ button:focus, input:focus {
   outline: none;
   box-shadow: 0 0 0 3px rgba(41, 182, 246, 0.4);
 }
-

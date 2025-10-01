@@ -3,18 +3,24 @@
   "version": "1.0.0",
   "description": "XplorerPlus — a kid-friendly locked-down browser",
   "main": "main.js",
-  "author": "PYTHON",
+  "author": {
+    "name": "Anosike Chinaza Jesse",
+    "email": "jessepythondev@gmail.com"
+  },
   "license": "MIT",
   "scripts": {
     "start": "electron .",
     "make-icon": "node scripts/make-icon.js",
-    "dist": "npm run make-icon && electron-builder",
-    "dist:win": "npm run make-icon && electron-builder --win",
-    "dist:mac": "npm run make-icon && electron-builder --mac"
+    "dist": "npm run make-icon && electron-builder --publish never",
+    "dist:win": "npm run make-icon && electron-builder --win --publish always",
+    "dist:mac": "npm run make-icon && electron-builder --mac --publish never",
+    "dist:linux": "npm run make-icon && electron-builder --linux --publish never"
   },
   "dependencies": {
     "chalk": "^5.4.1",
     "electron-localshortcut": "^3.2.1",
+    "electron-log": "^5.4.3",
+    "electron-updater": "^6.6.2",
     "keytar": "^7.9.0",
     "node-fetch": "^2.7.0",
     "node-machine-id": "^1.1.12",
@@ -45,8 +51,7 @@
       "target": [
         "nsis"
       ],
-      "forceCodeSigning": false,
-      "signAndEditExecutable": true
+      "forceCodeSigning": false
     },
     "nsis": {
       "oneClick": false,
@@ -63,6 +68,22 @@
       "target": [
         "dmg"
       ]
-    }
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "maintainer": "Anosike Chinaza Jesse <jessepythondev@gmail.com>"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Ekenweohia",
+        "repo": "xplorer-release-test"
+      }
+    ]
   }
 }
